@@ -6,7 +6,7 @@ Applies several copier templates to one project, in a fixed order, and updates t
 
 - `templates.toml`: the ordered template list. Its header documents the fields.
 - `composer/registry.py`: loads the list and compares template URLs.
-- `composer/cli.py`: `apply` and `update`. `select_templates()` is the only place that decides how the user chooses.
+- `composer/cli.py`: `apply` and `update`. `select_templates()` is the only place that decides how the user chooses; a template's `question` in the list decides where it is offered.
 - `composer/clone.py`: `just clone`. Not part of the flake app.
 - `templates.py`: entry point of the flake app. A new runtime file must be added to the `fileset` in `flake.nix`.
 - `tests/`: `conftest.py` builds small templates in temporary repositories. `test_real_templates.py` uses the real ones from GitHub.

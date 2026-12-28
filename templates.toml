@@ -1,38 +1,49 @@
 # The available templates. The order here is the order in which they are applied
-# and updated: generic ones first, layers that merge into other templates' files
-# last.
+# and updated. It has to follow the order of the questions, see `question`.
 #
 # name          Shown in prompts; also the directory name in clones/.
 # description   Shown in prompts.
 # url           Anything copier accepts. It ends up in the project's answers file.
 # answers_file  Where new projects record this template's answers. Must be unique.
+# question      Which question of `apply` offers the template:
+#                 nix-flake   "Generate a Nix flake?" (one template at most;
+#                             only applied without a base template)
+#                 base        "Select a base template" (gets the answer about the
+#                             flake as `use_nix_flake`)
+#                 agents      "Enable agent workflows?" (one template at most)
+#                 additional  "Select additional templates" (the default)
 
 [[template]]
 name = "template-nix-devshell"
 description = "Nix development shell"
 url = "gh:lrittel/template-nix-devshell"
 answers_file = ".copier-answers.nix-devshell.yml"
+question = "nix-flake"
 
 [[template]]
 name = "template-python"
 description = "Python project"
 url = "gh:lrittel/template-python"
 answers_file = ".copier-answers.python.yml"
+question = "base"
 
 [[template]]
 name = "template-zephyr"
 description = "Embedded project based on the Zephyr RTOS"
 url = "gh:lrittel/template-zephyr"
 answers_file = ".copier-answers.zephyr.yml"
+question = "base"
 
 [[template]]
 name = "template-template"
 description = "Repository for a new copier template"
 url = "gh:lrittel/template-template"
 answers_file = ".copier-answers.template.yml"
+question = "base"
 
 [[template]]
 name = "template-agents"
 description = "Agent-based workflow for Claude Code"
 url = "gh:lrittel/template-agents"
 answers_file = ".copier-answers.agents.yml"
+question = "agents"

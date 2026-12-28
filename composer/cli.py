@@ -15,6 +15,9 @@ CONFLICT_MARKER = b"<<<<<<< before updating"
 # asks it; the others get the recorded answer.
 SHARED_QUESTIONS = ("project_name", "github_repo", "description")
 
+# The question of the base templates that gets the answer to "Generate a Nix flake?".
+FLAKE_QUESTION = "use_nix_flake"
+
 
 class ComposerError(Exception):
     """Stops the run with a message and an exit code."""
@@ -150,27 +153,93 @@ def _shared_answers(
     return args
 
 
+def _input(prompt: str) -> str:
+    try:
+        return input(prompt).strip().lower()
+    except EOFError as error:
+        raise ComposerError(
+            "No answer. Use --template to skip the questions."
+        ) from error
+
+
 def _ask(question: str) -> bool:
     while True:
-        try:
-            answer = input(f"{question} [y/N] ").strip().lower()
-        except EOFError as error:
-            raise ComposerError(
-                "No answer. Use --template to skip the questions."
-            ) from error
+        answer = _input(f"{question} [y/N] ")
         if answer in ("y", "yes"):
             return True
         if answer in ("", "n", "no"):
             return False
 
 
-def select_templates(available: list[Template]) -> list[Template]:
-    """Ask the user which templates to apply."""
-    return [
-        template
-        for template in available
-        if _ask(f"Apply {template.name} ({template.description})?")
-    ]
+def _show_choices(question: str, templates: list[Template]) -> dict[str, Template]:
+    """Print a numbered list, and return the templates by number."""
+    print(question)
+    choices = {str(number): t for number, t in enumerate(templates, 1)}
+    for number, template in choices.items():
+        print(f"  {number}) {template.name} ({template.description})")
+    return choices
+
+
+def _ask_one(question: str, templates: list[Template]) -> list[Template]:
+    """Let the user pick one template or none."""
+    choices = _show_choices(question, templates)
+    none = str(len(choices) + 1)
+    print(f"  {none}) None")
+    while True:
+        answer = _input(f"Number [{none}]: ")
+        if answer in ("", "none", none):
+            return []
+        if answer in choices:
+            return [choices[answer]]
+
+
+def _ask_any(question: str, templates: list[Template]) -> list[Template]:
+    """Let the user pick any number of templates."""
+    choices = _show_choices(question, templates)
+    while True:
+        answer = _input("Numbers, separated by spaces [none]: ")
+        numbers = [] if answer == "none" else answer.replace(",", " ").split()
+        if all(number in choices for number in numbers):
+            return [t for number, t in choices.items() if number in numbers]
+
+
+def select_templates(
+    templates: list[Template], applied: set[str]
+) -> tuple[list[Template], list[str]]:
+    """Ask the user which templates to apply.
+
+    Returns them in the order of the list, and copier arguments that follow from
+    the answers. Leaves out questions that have nothing to offer. A project has one
+    base template: once it is applied, neither it nor the flake is asked for.
+    """
+
+    def offered(question: str) -> list[Template]:
+        return [
+            template
+            for template in templates
+            if template.question == question and template.name not in applied
+        ]
+
+    flake: list[Template] = []
+    base: list[Template] = []
+    copier_args: list[str] = []
+    if not any(t.question == "base" and t.name in applied for t in templates):
+        asked = offered("nix-flake")
+        if asked and _ask("Generate a Nix flake?"):
+            flake = asked
+        if offered("base"):
+            base = _ask_one("Select a base template:", offered("base"))
+        if asked and base:
+            # Base templates bring their own flake, which would clash.
+            copier_args = ["--data", f"{FLAKE_QUESTION}={str(bool(flake)).lower()}"]
+            flake = []
+    selected = flake + base
+    for template in offered("agents"):
+        if _ask("Enable agent workflows?"):
+            selected.append(template)
+    if offered("additional"):
+        selected += _ask_any("Select additional templates:", offered("additional"))
+    return selected, copier_args
 
 
 def _copier(project: Path, *args: str) -> None:
@@ -200,21 +269,20 @@ def apply(
         )
 
     applied = {template.name for template, _ in find_applied(project, templates)[0]}
-    available = []
     for template in templates:
         if template.name in applied:
             print(f"{template.name} is already applied; `update` updates it.")
-        else:
-            available.append(template)
 
     if names:
         valid = {template.name for template in templates}
         invalid = [name for name in names if name not in valid]
         if invalid:
             raise ComposerError(f"Not available: {', '.join(invalid)}")
-        selected = [template for template in available if template.name in names]
+        selected = [t for t in templates if t.name in names and t.name not in applied]
     else:
-        selected = select_templates(available)
+        selected, answers = select_templates(templates, applied)
+        # First, so that the user's own --data wins.
+        copier_args = answers + copier_args
     if not selected:
         print("Nothing to apply.")
         return

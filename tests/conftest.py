@@ -28,6 +28,19 @@ def commits(repository: Path) -> list[str]:
     return git(repository, "log", "--reverse", "--format=%s").splitlines()
 
 
+def answer(monkeypatch, *answers: str) -> list[str]:
+    """Answer the script's questions. Returns the prompts, filled as they appear."""
+    prompts = []
+    remaining = iter(answers)
+
+    def fake_input(prompt):
+        prompts.append(prompt)
+        return next(remaining)
+
+    monkeypatch.setattr("builtins.input", fake_input)
+    return prompts
+
+
 @pytest.fixture(autouse=True)
 def git_config(tmp_path, monkeypatch) -> Path:
     """Keep the user's Git configuration (signing, hooks) out of the tests."""
@@ -84,6 +97,16 @@ class Workspace:
         assert old in content
         commit_files(
             self.template(name), {file: content.replace(old, new)}, "Upstream change"
+        )
+
+    def set_offered_by(self, *questions: str) -> None:
+        """Set the `question` field of the templates in the list."""
+        entries = self.registry.read_text().split("\n\n")
+        self.registry.write_text(
+            "\n\n".join(
+                f'{entry.rstrip()}\nquestion = "{question}"'
+                for entry, question in zip(entries, questions, strict=True)
+            )
         )
 
     def set_questions(self, name: str, **defaults: str) -> None:

@@ -14,12 +14,17 @@ _GITHUB = re.compile(
 )
 
 
+# The questions that offer templates, in the order in which they are asked.
+QUESTIONS = ("nix-flake", "base", "agents", "additional")
+
+
 @dataclass(frozen=True)
 class Template:
     name: str
     description: str
     url: str
     answers_file: str
+    question: str = "additional"
 
 
 def github_repo(url: str) -> str | None:
@@ -44,4 +49,15 @@ def load_registry(path: Path = DEFAULT_REGISTRY) -> list[Template]:
         values = [getattr(template, field) for template in templates]
         if len(set(values)) != len(values):
             raise ValueError(f"{path}: every template needs its own {field}")
+    questions = [template.question for template in templates]
+    unknown = set(questions) - set(QUESTIONS)
+    if unknown:
+        raise ValueError(f"{path}: unknown question: {', '.join(sorted(unknown))}")
+    if questions != sorted(questions, key=QUESTIONS.index):
+        raise ValueError(
+            f"{path}: sort the templates by question: {', '.join(QUESTIONS)}"
+        )
+    for question in ("nix-flake", "agents"):
+        if questions.count(question) > 1:
+            raise ValueError(f"{path}: only one template can have {question}")
     return templates

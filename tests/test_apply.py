@@ -1,16 +1,4 @@
-from conftest import commit_files, commits, git
-
-
-def answer(monkeypatch, *answers):
-    questions = []
-    remaining = iter(answers)
-
-    def fake_input(prompt):
-        questions.append(prompt)
-        return next(remaining)
-
-    monkeypatch.setattr("builtins.input", fake_input)
-    return questions
+from conftest import answer, commit_files, commits, git
 
 
 def test_applies_in_list_order_with_one_commit_each(workspace):
@@ -22,15 +10,32 @@ def test_applies_in_list_order_with_one_commit_each(workspace):
     assert git(workspace.project, "status", "--porcelain") == ""
 
 
-def test_asks_for_each_template(workspace, monkeypatch):
-    questions = answer(monkeypatch, "maybe", "n", "y")
+def test_applies_the_selected_templates(workspace, monkeypatch):
+    answer(monkeypatch, "2")
     assert workspace.run("apply", "--defaults") == 0
-    assert ["one" in q for q in questions] == [True, True, False]
     assert commits(workspace.project) == ["chore: apply two"]
 
 
+def test_base_template_gets_the_flake_answer(workspace, monkeypatch):
+    workspace.set_offered_by("nix-flake", "base")
+    workspace.set_questions("two", use_nix_flake="default")
+    answer(monkeypatch, "y", "1")
+    assert workspace.run("apply", "--defaults") == 0
+    assert commits(workspace.project) == ["chore: apply two"]
+    assert workspace.answers("two")["use_nix_flake"] == "true"
+
+
+def test_data_wins_over_the_flake_answer(workspace, monkeypatch):
+    workspace.set_offered_by("nix-flake", "base")
+    workspace.set_questions("two", use_nix_flake="default")
+    answer(monkeypatch, "y", "1")
+    args = ["--defaults", "--data", "use_nix_flake=mine"]
+    assert workspace.run("apply", *args) == 0
+    assert workspace.answers("two")["use_nix_flake"] == "mine"
+
+
 def test_choosing_nothing_creates_nothing(workspace, monkeypatch):
-    answer(monkeypatch, "", "")
+    answer(monkeypatch, "")
     assert workspace.run("apply") == 0
     assert not workspace.project.exists()
 
@@ -76,9 +81,9 @@ def test_data_wins_over_shared_answers(workspace):
 
 def test_adds_a_template_to_an_existing_project(workspace, monkeypatch):
     workspace.apply("one")
-    questions = answer(monkeypatch, "y")
+    # `one` is no longer offered, so `two` is the first.
+    answer(monkeypatch, "1")
     assert workspace.run("apply", "--defaults") == 0
-    assert len(questions) == 1
     assert commits(workspace.project) == ["chore: apply one", "chore: apply two"]
 
 

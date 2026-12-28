@@ -32,7 +32,8 @@ def test_other_repositories_differ():
 
 def test_shipped_list_is_valid():
     templates = load_registry()
-    assert templates[-1].name == "template-agents"
+    questions = [template.question for template in templates]
+    assert questions == ["nix-flake", "base", "base", "base", "agents"]
 
 
 def test_readme_lists_the_templates():
@@ -50,4 +51,25 @@ def test_duplicate_answers_file_is_rejected(tmp_path):
     registry = tmp_path / "templates.toml"
     registry.write_text(entry.format("x") + "\n" + entry.format("y"))
     with pytest.raises(ValueError, match="answers_file"):
+        load_registry(registry)
+
+
+@pytest.mark.parametrize(
+    ("questions", "message"),
+    [
+        (["base", "other"], "unknown question: other"),
+        (["agents", "base"], "sort the templates"),
+        (["agents", "agents"], "only one"),
+    ],
+)
+def test_wrong_questions_are_rejected(tmp_path, questions, message):
+    registry = tmp_path / "templates.toml"
+    registry.write_text(
+        "".join(
+            f'[[template]]\nname = "{i}"\ndescription = ""\nurl = ""\n'
+            f'answers_file = "{i}"\nquestion = "{question}"\n'
+            for i, question in enumerate(questions)
+        )
+    )
+    with pytest.raises(ValueError, match=message):
         load_registry(registry)
