@@ -26,6 +26,13 @@ answers_file = ".copier-answers.python.yml"
 question = "base"
 
 [[template]]
+name = "template-webapp"
+description = "Web app with a FastAPI backend and a React frontend"
+url = "gh:lrittel/template-webapp"
+answers_file = ".copier-answers.webapp.yml"
+question = "base"
+
+[[template]]
 name = "template-zephyr"
 description = "Embedded project based on the Zephyr RTOS"
 url = "gh:lrittel/template-zephyr"
