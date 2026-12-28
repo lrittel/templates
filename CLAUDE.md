@@ -23,7 +23,7 @@ Applies several copier templates to one project, in a fixed order, and updates t
 - **Templates don't know about this repository** and stay usable on their own. Fix a template in its own repository, in `clones/`.
 - **The answers files are the only record** of which templates a project uses. Don't add another one.
 - **Match a project's templates by `_src_path`, never by file name:** projects made without this script use `.copier-answers.yml`.
-- **Questions in `SHARED_QUESTIONS` are asked once,** by the first template in the list that has them. Their names must mean the same in every template. The first one's validation should be the strictest, because an answer that a later template rejects stops the run.
+- **Questions in `SHARED_QUESTIONS` are asked once,** by the first template in the list that has them. Their names must mean the same in every template, and their validators must be the same, because an answer that a later template rejects stops the run.
 - **Don't rename an `answers_file` in the list** without checking that the template doesn't rely on it.
 - **Copier exits with 0 when an update leaves conflicts.** `_conflicts()` has to run before every update commit.
 - **Never discard a user's changes:** require a clean tree, stop on errors, and leave the cleanup to the user.
