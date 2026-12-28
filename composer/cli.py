@@ -249,6 +249,16 @@ def apply(
         if invalid:
             raise ComposerError(f"Not available: {', '.join(invalid)}")
         selected = [t for t in templates if t.name in names and t.name not in applied]
+        bases = [
+            template.name
+            for template in templates
+            if template.question == "base"
+            and (template in selected or template.name in applied)
+        ]
+        if len(bases) > 1 and any(t.question == "base" for t in selected):
+            raise ComposerError(
+                f"A project can have only one base template, not {', '.join(bases)}."
+            )
     else:
         selected = select_templates(templates, applied)
     if not selected:

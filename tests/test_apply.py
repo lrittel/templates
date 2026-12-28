@@ -75,6 +75,23 @@ def test_rejects_unknown_template(workspace, capsys):
     assert not workspace.project.exists()
 
 
+def test_refuses_two_base_templates(workspace, capsys):
+    registry = workspace.registry.read_text()
+    workspace.registry.write_text(
+        registry.replace("answers_file", 'question = "base"\nanswers_file')
+    )
+    args = ["--defaults", "--template", "one", "--template", "two"]
+    assert workspace.run("apply", *args) == 1
+    assert "only one base template, not one, two" in capsys.readouterr().err
+    assert not workspace.project.exists()
+
+    # Also if the project already has one.
+    workspace.apply("one")
+    assert workspace.run("apply", "--defaults", "--template", "two") == 1
+    assert "only one base template, not one, two" in capsys.readouterr().err
+    assert commits(workspace.project) == ["chore: apply one"]
+
+
 def test_refuses_dirty_project(workspace, capsys):
     workspace.apply("one")
     (workspace.project / "new.txt").write_text("")
