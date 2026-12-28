@@ -24,6 +24,11 @@ lint:
     ruff check .
     ruff format --check .
 
+# Checks the types.
+[group("checks")]
+typecheck:
+    ty check
+
 # Formats the Python files.
 [group("checks")]
 format:

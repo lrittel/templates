@@ -56,6 +56,7 @@
           packages = runtimeTools pkgs ++ [
             pkgs.gh
             pkgs.ruff
+            pkgs.ty
             (pkgs.python3.withPackages (ps: [
               ps.pytest
               ps.pytest-xdist

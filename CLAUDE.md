@@ -15,8 +15,8 @@ Applies several copier templates to one project, in a fixed order, and updates t
 ## Commands
 
 - `just test` runs everything in parallel; `just test -m "not network"` works offline.
-- `just lint` and `just format` use ruff.
-- Run `just lint` and `just test` before you consider a change done.
+- `just lint` and `just format` use ruff; `just typecheck` uses ty.
+- Run `just lint`, `just typecheck` and `just test` before you consider a change done.
 
 ## Rules
 

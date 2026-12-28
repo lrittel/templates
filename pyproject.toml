@@ -4,6 +4,9 @@ pythonpath = ["."]
 addopts = "--strict-markers --numprocesses=auto"
 markers = ["network: uses the real templates from GitHub"]
 
+[tool.ty.src]
+exclude = ["clones"]
+
 [tool.ruff]
 extend-exclude = ["clones"]
 

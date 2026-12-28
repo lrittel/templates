@@ -56,3 +56,4 @@ If an update causes conflicts, `update` stops before committing and lists the fi
 | `just run apply ../my-project` | Run the script from the working tree |
 | `just test` | Run all tests; `just test -m "not network"` skips the real templates |
 | `just lint`, `just format` | Check or fix the style |
+| `just typecheck` | Check the types with ty |

@@ -98,7 +98,8 @@ def find_applied(
     because projects made without this script use the templates' default names.
     """
     by_url = {normalize_url(template.url): template for template in templates}
-    applied, unknown = [], []
+    applied: list[tuple[Template, str]] = []
+    unknown: list[str] = []
     for path in sorted(project.glob(".copier-answers*.yml")):
         try:
             answers = yaml.safe_load(path.read_text())
