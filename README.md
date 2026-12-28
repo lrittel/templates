@@ -1,2 +1,58 @@
 # templates
-A helper to apply one or more of my templates.
+
+A helper to apply one or more of my [copier](https://copier.readthedocs.io) templates to a project, and to keep them up to date.
+
+## Usage
+
+The script runs without a checkout of this repository:
+
+```shell
+# Choose templates and apply them to a new or existing project.
+nix run github:lrittel/templates -- apply ./my-project
+
+# Update all templates of a project.
+nix run github:lrittel/templates -- update ./my-project
+```
+
+The directory defaults to the current one. An existing project must be a Git repository without uncommitted changes.
+
+- `apply` asks a yes/no question per template, then the questions of each chosen template. Run it again later to add more templates.
+- `update` finds the project's templates through their `.copier-answers*.yml` files and asks only questions that are new.
+- Every template gets its own commit. These commits skip the project's Git hooks.
+- Git needs an author identity. Without a global one, `apply` creates the repository and stops; set `user.name` and `user.email` in it and run `apply` again.
+
+The templates' tasks run without a confirmation (copier's `--trust`).
+
+To run without prompts, name the templates and answer their questions:
+
+```shell
+nix run github:lrittel/templates -- apply ./my-project --defaults \
+    --template template-python --template template-agents \
+    --data project_name=my-project --data github_repo=me/my-project
+```
+
+`--data` is passed to every template, so layers can share an answer.
+
+### Conflicts
+
+If an update causes conflicts, `update` stops before committing and lists the files. Resolve and commit them, then run `update` again: it continues with the remaining templates.
+
+### Known limitation
+
+`template-nix-devshell`, `template-python` and `template-template` all generate `README.md`, `.envrc` and `flake.nix`. If you combine them, copier asks for each of these files whether to overwrite it, and later updates are likely to conflict.
+
+## The template list
+
+[`templates.toml`](templates.toml) lists the available templates. Its order is the order in which they are applied and updated. A template with `ready = false` is listed, but not offered; `template-zephyr` is one until it has a `copier.yml`.
+
+`just clone` clones all listed templates into `clones/` (ignored by Git), or updates existing clones to the latest `main`. Clones with local changes are left untouched.
+
+## Development
+
+`direnv allow` or `nix develop` provides the tools.
+
+| Command | Purpose |
+|---|---|
+| `just run apply ../my-project` | Run the script from the working tree |
+| `just test` | Run all tests; `just test -m "not network"` skips the real templates |
+| `just lint`, `just format` | Check or fix the style |

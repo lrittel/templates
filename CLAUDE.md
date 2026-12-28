@@ -1,0 +1,33 @@
+# templates
+
+Applies several copier templates to one project, in a fixed order, and updates them. `README.md` covers usage; this file covers working on the script.
+
+## Layout
+
+- `templates.toml`: the ordered template list. Its header documents the fields.
+- `composer/registry.py`: loads the list and compares template URLs.
+- `composer/cli.py`: `apply` and `update`. `select_templates()` is the only place that decides how the user chooses.
+- `composer/clone.py`: `just clone`. Not part of the flake app.
+- `templates.py`: entry point of the flake app. A new runtime file must be added to the `fileset` in `flake.nix`.
+- `tests/`: `conftest.py` builds small templates in temporary repositories. `test_real_templates.py` uses the real ones from GitHub.
+- `clones/`: ignored checkouts of the templates, each with its own repository and rules.
+
+## Commands
+
+- `just test` runs everything in parallel; `just test -m "not network"` works offline.
+- `just lint` and `just format` use ruff.
+- Run `just lint` and `just test` before you consider a change done.
+
+## Rules
+
+- **Templates don't know about this repository** and stay usable on their own. Fix a template in its own repository.
+- **The answers files are the only record** of which templates a project uses. Don't add another one.
+- **Match a project's templates by `_src_path`, never by file name:** projects made without this script use `.copier-answers.yml`.
+- **Don't rename an `answers_file` in the list** without checking that the template doesn't rely on it.
+- **Copier exits with 0 when an update leaves conflicts.** `_conflicts()` has to run before every update commit.
+- **Never discard a user's changes:** require a clean tree, stop on errors, and leave the cleanup to the user.
+
+## Sandbox
+
+- `nix` can't reach the daemon socket inside the Claude Code sandbox. Run `nix` commands outside it.
+- Flakes only see files that Git tracks: `git add` new files by name before running `nix`.
