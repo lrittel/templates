@@ -1,6 +1,7 @@
 """Layers the real templates from GitHub, including their tasks."""
 
 import pytest
+import yaml
 from conftest import commits, git
 
 from composer.cli import main
@@ -8,16 +9,39 @@ from composer.cli import main
 pytestmark = pytest.mark.network
 
 
-def test_python_with_agents(tmp_path):
+def apply(project, *args):
+    return main(["apply", str(project), "--defaults", *args])
+
+
+@pytest.mark.parametrize(
+    ("base", "expected_file"),
+    [
+        ("template-nix-devshell", "flake.lock"),
+        ("template-python", "pyproject.toml"),
+        ("template-template", "copier.yml"),
+    ],
+)
+def test_base_with_agents(tmp_path, base, expected_file):
     project = tmp_path / "project"
-    args = ["apply", str(project), "--defaults"]
-    args += ["--template", "template-python", "--template", "template-agents"]
+    args = ["--template", base, "--template", "template-agents"]
     args += ["--data", "project_name=layered", "--data", "github_repo=example/layered"]
-    assert main(args) == 0
-    expected = ["chore: apply template-python", "chore: apply template-agents"]
+    args += ["--data", "title=Layered"]
+    assert apply(project, *args) == 0
+    expected = [f"chore: apply {base}", "chore: apply template-agents"]
     assert commits(project) == expected
-    assert (project / "pyproject.toml").exists()
+    assert (project / expected_file).exists()
     assert (project / ".claude/rules/agent-workflow.md").exists()
 
     assert main(["update", str(project), "--defaults"]) == 0
     assert git(project, "status", "--porcelain") == ""
+
+
+def test_project_name_is_shared(tmp_path):
+    project = tmp_path / "project"
+    args = ["--template", "template-python", "--data", "project_name=shared-name"]
+    assert apply(project, *args) == 0
+    # Without a project_name of its own, template-agents gets template-python's.
+    args = ["--template", "template-agents", "--data", "github_repo=example/shared"]
+    assert apply(project, *args) == 0
+    answers = yaml.safe_load((project / ".copier-answers.agents.yml").read_text())
+    assert answers["project_name"] == "shared-name"
