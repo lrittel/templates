@@ -11,6 +11,7 @@
       systems = [ "x86_64-linux" ];
       forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
       pythonPackages = ps: [
+        ps.click
         ps.pyyaml
         ps.questionary
       ];

@@ -1,12 +1,12 @@
 """Command line interface: `apply` and `update`."""
 
-import argparse
 import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+import click
 import questionary
 import yaml
 
@@ -19,12 +19,13 @@ CONFLICT_MARKER = b"<<<<<<< before updating"
 SHARED_QUESTIONS = ("project_name", "github_repo", "description")
 
 
-class ComposerError(Exception):
+class ComposerError(click.ClickException):
     """Stops the run with a message and an exit code."""
 
     def __init__(self, message: str, exit_code: int = 1):
         super().__init__(message)
-        self.exit_code = exit_code
+        # Click declares a class variable, but reads it from the instance.
+        self.exit_code = exit_code  # ty: ignore[invalid-attribute-access]
 
 
 # --- Git ----------------------------------------------------------------------
@@ -307,76 +308,97 @@ def update(project: Path, templates: list[Template], copier_args: list[str]) -> 
             print("No changes.")
 
 
-def _parser() -> argparse.ArgumentParser:
-    common = argparse.ArgumentParser(add_help=False)
-    common.add_argument(
-        "project",
-        nargs="?",
-        type=Path,
-        default=Path("."),
-        metavar="DIR",
-        help="the project directory (default: the current one)",
-    )
-    common.add_argument(
-        "--defaults",
-        action="store_true",
-        help="use default answers instead of asking the templates' questions",
-    )
-    common.add_argument(
-        "--data",
-        action="append",
-        default=[],
-        metavar="KEY=VALUE",
-        help="answer a question in every template that asks it (repeatable)",
-    )
-    common.add_argument(
-        "--registry",
-        type=Path,
-        default=DEFAULT_REGISTRY,
-        metavar="FILE",
-        help="use another template list",
-    )
-
-    parser = argparse.ArgumentParser(
-        prog="templates",
-        description="Apply and update several copier templates in one project. "
-        "Every template gets its own commit.",
-    )
-    commands = parser.add_subparsers(dest="command", required=True)
-    apply_parser = commands.add_parser(
-        "apply",
-        parents=[common],
-        help="choose templates and apply them to a new or existing project",
-    )
-    apply_parser.add_argument(
-        "--template",
-        action="append",
-        default=[],
-        metavar="NAME",
-        help="apply this template instead of asking for each one (repeatable)",
-    )
-    commands.add_parser(
-        "update", parents=[common], help="update all templates of a project"
-    )
-    return parser
+def _common_options(command: Callable) -> Callable:
+    """Add what `apply` and `update` have in common."""
+    decorators = [
+        click.argument(
+            "project",
+            metavar="[DIR]",
+            default=".",
+            type=click.Path(path_type=Path, resolve_path=True),
+        ),
+        click.option(
+            "--defaults",
+            is_flag=True,
+            help="Use default answers instead of asking the templates' questions.",
+        ),
+        click.option(
+            "--data",
+            multiple=True,
+            metavar="KEY=VALUE",
+            help="Answer a question in every template that asks it (repeatable).",
+        ),
+        click.option(
+            "--registry",
+            type=click.Path(path_type=Path, exists=True, dir_okay=False),
+            default=DEFAULT_REGISTRY,
+            metavar="FILE",
+            help="Use another template list.",
+        ),
+    ]
+    for decorator in reversed(decorators):
+        command = decorator(command)
+    return command
 
 
-def main(argv: list[str] | None = None) -> int:
-    args = _parser().parse_args(argv)
-    project = args.project.resolve()
-    copier_args = ["--defaults"] if args.defaults else []
-    for item in args.data:
-        copier_args += ["--data", item]
+def _copier_args(defaults: bool, data: tuple[str, ...]) -> list[str]:
+    args = ["--defaults"] if defaults else []
+    for item in data:
+        args += ["--data", item]
+    return args
+
+
+@click.group(context_settings={"help_option_names": ["-h", "--help"]})
+def cli() -> None:
+    """Apply and update several copier templates in one project.
+
+    Every template gets its own commit.
+    """
+
+
+@cli.command("apply")
+@_common_options
+@click.option(
+    "--template",
+    "names",
+    multiple=True,
+    metavar="NAME",
+    help="Apply this template instead of asking which ones to use (repeatable).",
+)
+def apply_command(
+    project: Path,
+    defaults: bool,
+    data: tuple[str, ...],
+    registry: Path,
+    names: tuple[str, ...],
+) -> None:
+    """Choose templates and apply them to a new or existing project.
+
+    DIR is the project directory, by default the current one.
+    """
+    apply(project, load_registry(registry), list(names), _copier_args(defaults, data))
+
+
+@cli.command("update")
+@_common_options
+def update_command(
+    project: Path, defaults: bool, data: tuple[str, ...], registry: Path
+) -> None:
+    """Update all templates of a project.
+
+    DIR is the project directory, by default the current one.
+    """
+    update(project, load_registry(registry), _copier_args(defaults, data))
+
+
+def main(args: list[str] | None = None) -> int:
+    """Run the command line and return the exit code."""
     try:
-        templates = load_registry(args.registry)
-        if args.command == "apply":
-            apply(project, templates, args.template, copier_args)
-        else:
-            update(project, templates, copier_args)
-    except ComposerError as error:
-        print(f"error: {error}", file=sys.stderr)
+        # Not standalone: that would exit with 1 after Ctrl+C instead of 130.
+        return cli.main(args, prog_name="templates", standalone_mode=False) or 0
+    except click.ClickException as error:
+        error.show()
         return error.exit_code
-    except KeyboardInterrupt:
-        print("\nInterrupted.", file=sys.stderr)
+    except click.Abort:
+        click.echo("Interrupted.", err=True)
         return 130
-    return 0
