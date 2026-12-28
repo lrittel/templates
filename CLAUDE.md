@@ -10,7 +10,7 @@ Applies several copier templates to one project, in a fixed order, and updates t
 - `composer/clone.py`: `just clone`. Not part of the flake app.
 - `templates.py`: entry point of the flake app. A new runtime file must be added to the `fileset` in `flake.nix`.
 - `tests/`: `conftest.py` builds small templates in temporary repositories. `test_real_templates.py` uses the real ones from GitHub.
-- `clones/`: ignored checkouts of the templates, each with its own repository and rules.
+- `clones/`: ignored checkouts of the templates, each with its own repository and rules. Change them through the `change-templates` skill.
 
 ## Commands
 
@@ -20,7 +20,7 @@ Applies several copier templates to one project, in a fixed order, and updates t
 
 ## Rules
 
-- **Templates don't know about this repository** and stay usable on their own. Fix a template in its own repository.
+- **Templates don't know about this repository** and stay usable on their own. Fix a template in its own repository, in `clones/`.
 - **The answers files are the only record** of which templates a project uses. Don't add another one.
 - **Match a project's templates by `_src_path`, never by file name:** projects made without this script use `.copier-answers.yml`.
 - **Questions in `SHARED_QUESTIONS` are asked once,** by the first template in the list that has them. Their names must mean the same in every template. The first one's validation should be the strictest, because an answer that a later template rejects stops the run.

@@ -49,4 +49,4 @@ Run commands from the repository root. Outside the dev shell, prefix the `just` 
    - The result of each check from step 2, and the templates that weren't up to date.
    - One numbered list of proposals. Each names the repository, file, line and question, what is wrong, the current text, and the exact replacement. Mark unreleased ones. For validators, add the tested values and their results.
    - Which checks in steps 4 and 5 found nothing.
-   - Close with this note for the main session: "Show the user the proposals and ask which to apply. Apply those for a template in its own repository, on a new branch; ask the user where the checkout is. `clones/` is only for reading, because `just clone` skips clones with local changes."
+   - Close with this note for the main session: "Show the user the proposals and ask which to apply. Apply those for a template with the `change-templates` skill."
