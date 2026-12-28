@@ -37,6 +37,18 @@ def test_keeps_recorded_answers(workspace):
     assert (workspace.project / "one.txt").read_text().startswith("mine\nupstream\n")
 
 
+def test_shares_answers_to_new_questions_only(workspace):
+    workspace.set_questions("one", project_name="one", github_repo="me/one")
+    workspace.apply("one")
+    args = ["--defaults", "--template", "two", "--data", "project_name=two"]
+    assert workspace.run("apply", *args) == 0
+    workspace.set_questions("two", project_name="", github_repo="")
+    assert workspace.run("update") == 0
+    answers = workspace.answers("two")
+    assert answers["project_name"] == "two"
+    assert answers["github_repo"] == "me/one"
+
+
 def test_stops_at_conflicts_and_resumes(workspace, capsys):
     workspace.apply("one", "two")
     edit(workspace, "one", "a\n", "local\n")

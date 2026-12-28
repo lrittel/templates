@@ -3,6 +3,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+import yaml
 
 from composer.cli import main
 
@@ -85,6 +86,22 @@ class Workspace:
         commit_files(
             self.template(name), {file: content.replace(old, new)}, "Upstream change"
         )
+
+    def set_questions(self, name: str, **defaults: str) -> None:
+        """Replace the template's questions."""
+        questions = "".join(
+            f"{question}:\n  type: str\n  default: {json.dumps(default)}\n"
+            for question, default in defaults.items()
+        )
+        commit_files(
+            self.template(name),
+            {"copier.yml": f"_subdirectory: template\n{questions}"},
+            "Change questions",
+        )
+
+    def answers(self, name: str) -> dict[str, str]:
+        path = self.project / f".copier-answers.{name}.yml"
+        return yaml.safe_load(path.read_text())
 
     def run(self, command: str, *args: str) -> int:
         return main(

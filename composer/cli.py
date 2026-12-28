@@ -11,6 +11,10 @@ from .registry import DEFAULT_REGISTRY, Template, load_registry, normalize_url
 
 CONFLICT_MARKER = b"<<<<<<< before updating"
 
+# Questions that mean the same in every template. The first template that has one
+# asks it; the others get the recorded answer.
+SHARED_QUESTIONS = ("project_name", "github_repo", "description")
+
 
 class ComposerError(Exception):
     """Stops the run with a message and an exit code."""
@@ -88,6 +92,14 @@ def _conflicts(project: Path) -> list[str]:
 # --- Templates ----------------------------------------------------------------
 
 
+def _read_answers(path: Path) -> dict[str, object]:
+    try:
+        answers = yaml.safe_load(path.read_text())
+    except yaml.YAMLError as error:
+        raise ComposerError(f"Can't read {path}: {error}") from error
+    return answers if isinstance(answers, dict) else {}
+
+
 def find_applied(
     project: Path, templates: list[Template]
 ) -> tuple[list[tuple[Template, str]], list[str]]:
@@ -101,11 +113,7 @@ def find_applied(
     applied: list[tuple[Template, str]] = []
     unknown: list[str] = []
     for path in sorted(project.glob(".copier-answers*.yml")):
-        try:
-            answers = yaml.safe_load(path.read_text())
-        except yaml.YAMLError as error:
-            raise ComposerError(f"Can't read {path}: {error}") from error
-        source = answers.get("_src_path") if isinstance(answers, dict) else None
+        source = _read_answers(path).get("_src_path")
         template = by_url.get(normalize_url(str(source)))
         if template:
             applied.append((template, path.name))
@@ -113,6 +121,33 @@ def find_applied(
             unknown.append(path.name)
     applied.sort(key=lambda entry: templates.index(entry[0]))
     return applied, unknown
+
+
+def _shared_answers(
+    project: Path,
+    templates: list[Template],
+    copier_args: list[str],
+    answers_file: str | None = None,
+) -> list[str]:
+    """Return copier arguments that answer the shared questions.
+
+    Leaves out what the user passed with --data, and what the template being
+    updated has already recorded in `answers_file`.
+    """
+    own = _read_answers(project / answers_file) if answers_file else {}
+    shared: dict[str, str] = {}
+    for _, name in find_applied(project, templates)[0]:
+        answers = _read_answers(project / name)
+        for question in SHARED_QUESTIONS:
+            answer = answers.get(question)
+            if isinstance(answer, str):
+                shared.setdefault(question, answer)
+    args = []
+    for question, answer in shared.items():
+        given = any(arg.startswith(f"{question}=") for arg in copier_args)
+        if question not in own and not given:
+            args += ["--data", f"{question}={answer}"]
+    return args
 
 
 def _ask(question: str) -> bool:
@@ -200,6 +235,7 @@ def apply(
             "copy",
             "--answers-file",
             template.answers_file,
+            *_shared_answers(project, templates, copier_args),
             *copier_args,
             template.url,
         )
@@ -225,6 +261,7 @@ def update(project: Path, templates: list[Template], copier_args: list[str]) -> 
             "--skip-answered",
             "--answers-file",
             answers_file,
+            *_shared_answers(project, templates, copier_args, answers_file),
             *copier_args,
         )
         # Copier exits with 0 even if it leaves conflicts.

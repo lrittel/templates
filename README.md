@@ -17,6 +17,7 @@ nix run github:lrittel/templates -- update ./my-project
 The directory defaults to the current one. An existing project must be a Git repository without uncommitted changes.
 
 - `apply` asks a yes/no question per template, then the questions of each chosen template. Run it again later to add more templates.
+- `project_name`, `github_repo` and `description` are asked only once: later templates get the answer that an earlier one recorded.
 - `update` finds the project's templates through their `.copier-answers*.yml` files and asks only questions that are new.
 - Every template gets its own commit. These commits skip the project's Git hooks.
 - Git needs an author identity. Without a global one, `apply` creates the repository and stops; set `user.name` and `user.email` in it and run `apply` again.

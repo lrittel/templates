@@ -45,6 +45,37 @@ def test_data_reaches_every_template(workspace):
         assert content.startswith("shared\n")
 
 
+def test_shares_answers_between_templates(workspace):
+    shared = {"project_name": "mine", "github_repo": "me/mine", "description": "a = b"}
+    workspace.set_questions("one", **shared, other="first")
+    workspace.set_questions("two", **dict.fromkeys(shared, "default"), other="second")
+    workspace.apply("one", "two")
+    answers = workspace.answers("two")
+    assert {question: answers[question] for question in shared} == shared
+    assert answers["other"] == "second"
+
+
+def test_asks_no_shared_question_again(workspace):
+    workspace.set_questions("one", project_name="mine")
+    workspace.apply("one")
+    # Without --defaults and a terminal, copier fails if it has to ask.
+    assert workspace.run("apply", "--template", "two") == 0
+    assert workspace.answers("two")["project_name"] == "mine"
+
+
+def test_shares_only_what_a_template_asks(workspace):
+    workspace.set_questions("one", description="text")
+    workspace.apply("one", "two")
+    assert "description" not in workspace.answers("two")
+
+
+def test_data_wins_over_shared_answers(workspace):
+    workspace.apply("one")
+    args = ["--template", "two", "--data", "project_name=other"]
+    assert workspace.run("apply", *args) == 0
+    assert workspace.answers("two")["project_name"] == "other"
+
+
 def test_adds_a_template_to_an_existing_project(workspace, monkeypatch):
     workspace.apply("one")
     questions = answer(monkeypatch, "y")
