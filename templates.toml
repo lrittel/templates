@@ -1,0 +1,42 @@
+# The available templates. The order here is the order in which they are applied
+# and updated: generic ones first, layers that merge into other templates' files
+# last.
+#
+# name          Shown in prompts; also the directory name in clones/.
+# description   Shown in prompts.
+# url           Anything copier accepts. It ends up in the project's answers file.
+# answers_file  Where new projects record this template's answers. Must be unique.
+# ready         Optional, default true. `false` lists and clones the template, but
+#               doesn't offer it to projects.
+
+[[template]]
+name = "template-nix-devshell"
+description = "Nix development shell"
+url = "gh:lrittel/template-nix-devshell"
+answers_file = ".copier-answers.nix-devshell.yml"
+
+[[template]]
+name = "template-python"
+description = "Python project"
+url = "gh:lrittel/template-python"
+answers_file = ".copier-answers.python.yml"
+
+[[template]]
+name = "template-zephyr"
+description = "Embedded project based on the Zephyr RTOS"
+url = "gh:lrittel/template-zephyr"
+answers_file = ".copier-answers.zephyr.yml"
+# Its main branch has no copier.yml yet.
+ready = false
+
+[[template]]
+name = "template-template"
+description = "Repository for a new copier template"
+url = "gh:lrittel/template-template"
+answers_file = ".copier-answers.template.yml"
+
+[[template]]
+name = "template-agents"
+description = "Agent-based workflow for Claude Code"
+url = "gh:lrittel/template-agents"
+answers_file = ".copier-answers.agents.yml"
