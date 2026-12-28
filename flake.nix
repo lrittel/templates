@@ -10,6 +10,10 @@
     let
       systems = [ "x86_64-linux" ];
       forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
+      pythonPackages = ps: [
+        ps.pyyaml
+        ps.questionary
+      ];
       # What the script and the templates' own tasks call.
       runtimeTools =
         pkgs: with pkgs; [
@@ -24,7 +28,7 @@
       packages = forAllSystems (pkgs: {
         default =
           let
-            python = pkgs.python3.withPackages (ps: [ ps.pyyaml ]);
+            python = pkgs.python3.withPackages pythonPackages;
             src = pkgs.lib.fileset.toSource {
               root = ./.;
               fileset = pkgs.lib.fileset.unions [
@@ -57,11 +61,14 @@
             pkgs.gh
             pkgs.ruff
             pkgs.ty
-            (pkgs.python3.withPackages (ps: [
-              ps.pytest
-              ps.pytest-xdist
-              ps.pyyaml
-            ]))
+            (pkgs.python3.withPackages (
+              ps:
+              pythonPackages ps
+              ++ [
+                ps.pytest
+                ps.pytest-xdist
+              ]
+            ))
           ];
         };
       });

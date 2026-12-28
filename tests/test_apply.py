@@ -1,4 +1,4 @@
-from conftest import answer, commit_files, commits, git
+from conftest import commit_files, commits, git
 
 
 def test_applies_in_list_order_with_one_commit_each(workspace):
@@ -10,14 +10,14 @@ def test_applies_in_list_order_with_one_commit_each(workspace):
     assert git(workspace.project, "status", "--porcelain") == ""
 
 
-def test_applies_the_selected_templates(workspace, monkeypatch):
-    answer(monkeypatch, "2")
+def test_applies_the_selected_templates(workspace, terminal):
+    terminal.press(terminal.DOWN, " ", terminal.ENTER)
     assert workspace.run("apply", "--defaults") == 0
     assert commits(workspace.project) == ["chore: apply two"]
 
 
-def test_choosing_nothing_creates_nothing(workspace, monkeypatch):
-    answer(monkeypatch, "")
+def test_choosing_nothing_creates_nothing(workspace, terminal):
+    terminal.press(terminal.ENTER)
     assert workspace.run("apply") == 0
     assert not workspace.project.exists()
 
@@ -61,10 +61,10 @@ def test_data_wins_over_shared_answers(workspace):
     assert workspace.answers("two")["project_name"] == "other"
 
 
-def test_adds_a_template_to_an_existing_project(workspace, monkeypatch):
+def test_adds_a_template_to_an_existing_project(workspace, terminal):
     workspace.apply("one")
     # `one` is no longer offered, so `two` is the first.
-    answer(monkeypatch, "1")
+    terminal.press(" ", terminal.ENTER)
     assert workspace.run("apply", "--defaults") == 0
     assert commits(workspace.project) == ["chore: apply one", "chore: apply two"]
 
@@ -111,3 +111,16 @@ def test_stops_when_copier_fails(workspace):
     args = ["--defaults", "--template", "one", "--template", "two"]
     assert workspace.run("apply", *args) != 0
     assert not (workspace.project / "two.txt").exists()
+
+
+def test_interrupted_question_creates_nothing(workspace, terminal, capsys):
+    terminal.press(terminal.CTRL_C)
+    assert workspace.run("apply") == 130
+    assert "Interrupted" in capsys.readouterr().err
+    assert not workspace.project.exists()
+
+
+def test_questions_need_a_terminal(workspace, capsys):
+    assert workspace.run("apply") == 1
+    assert "Can't ask without a terminal" in capsys.readouterr().err
+    assert not workspace.project.exists()

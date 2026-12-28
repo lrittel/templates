@@ -1,9 +1,15 @@
+import io
 import json
 import subprocess
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 import yaml
+from prompt_toolkit.application import create_app_session
+from prompt_toolkit.data_structures import Size
+from prompt_toolkit.input import PipeInput, create_pipe_input
+from prompt_toolkit.output.vt100 import Vt100_Output
 
 from composer.cli import main
 
@@ -28,17 +34,36 @@ def commits(repository: Path) -> list[str]:
     return git(repository, "log", "--reverse", "--format=%s").splitlines()
 
 
-def answer(monkeypatch, *answers: str) -> list[str]:
-    """Answer the script's questions. Returns the prompts, filled as they appear."""
-    prompts = []
-    remaining = iter(answers)
+class Terminal:
+    """Presses keys in the script's prompts, and records what they show."""
 
-    def fake_input(prompt):
-        prompts.append(prompt)
-        return next(remaining)
+    DOWN = "\x1b[B"
+    ENTER = "\r"
+    CTRL_C = "\x03"
 
-    monkeypatch.setattr("builtins.input", fake_input)
-    return prompts
+    def __init__(self, pipe: PipeInput, output: io.StringIO):
+        self._pipe = pipe
+        self._output = output
+
+    def press(self, *keys: str) -> None:
+        """Queue keys. A prompt that gets too few of them waits forever."""
+        self._pipe.send_text("".join(keys))
+
+    @property
+    def text(self) -> str:
+        return self._output.getvalue()
+
+
+@pytest.fixture
+def terminal(monkeypatch) -> Iterator[Terminal]:
+    monkeypatch.setattr("sys.stdin.isatty", lambda: True)
+    text = io.StringIO()
+    output = Vt100_Output(text, lambda: Size(rows=40, columns=120))
+    with (
+        create_pipe_input() as pipe,
+        create_app_session(input=pipe, output=output),
+    ):
+        yield Terminal(pipe, text)
 
 
 @pytest.fixture(autouse=True)

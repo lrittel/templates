@@ -3,8 +3,11 @@
 import argparse
 import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
+import questionary
 import yaml
 
 from .registry import DEFAULT_REGISTRY, Template, load_registry, normalize_url
@@ -150,54 +153,21 @@ def _shared_answers(
     return args
 
 
-def _input(prompt: str) -> str:
+def _prompt(
+    kind: Callable[..., questionary.Question], *args: Any, **kwargs: Any
+) -> Any:
+    error = ComposerError("Can't ask without a terminal. Use --template instead.")
+    if not sys.stdin.isatty():
+        raise error
     try:
-        return input(prompt).strip().lower()
-    except EOFError as error:
-        raise ComposerError(
-            "No answer. Use --template to skip the questions."
-        ) from error
+        # Unlike ask(), this doesn't turn Ctrl+C into the answer None.
+        return kind(*args, **kwargs).unsafe_ask()
+    except EOFError:
+        raise error from None
 
 
-def _ask(question: str) -> bool:
-    while True:
-        answer = _input(f"{question} [y/N] ")
-        if answer in ("y", "yes"):
-            return True
-        if answer in ("", "n", "no"):
-            return False
-
-
-def _show_choices(question: str, templates: list[Template]) -> dict[str, Template]:
-    """Print a numbered list, and return the templates by number."""
-    print(question)
-    choices = {str(number): t for number, t in enumerate(templates, 1)}
-    for number, template in choices.items():
-        print(f"  {number}) {template.name} ({template.description})")
-    return choices
-
-
-def _ask_one(question: str, templates: list[Template]) -> list[Template]:
-    """Let the user pick one template or none."""
-    choices = _show_choices(question, templates)
-    none = str(len(choices) + 1)
-    print(f"  {none}) None")
-    while True:
-        answer = _input(f"Number [{none}]: ")
-        if answer in ("", "none", none):
-            return []
-        if answer in choices:
-            return [choices[answer]]
-
-
-def _ask_any(question: str, templates: list[Template]) -> list[Template]:
-    """Let the user pick any number of templates."""
-    choices = _show_choices(question, templates)
-    while True:
-        answer = _input("Numbers, separated by spaces [none]: ")
-        numbers = [] if answer == "none" else answer.replace(",", " ").split()
-        if all(number in choices for number in numbers):
-            return [t for number, t in choices.items() if number in numbers]
+def _title(template: Template) -> str:
+    return f"{template.name} ({template.description})"
 
 
 def select_templates(templates: list[Template], applied: set[str]) -> list[Template]:
@@ -217,12 +187,23 @@ def select_templates(templates: list[Template], applied: set[str]) -> list[Templ
     selected = []
     has_base = any(t.question == "base" and t.name in applied for t in templates)
     if offered("base") and not has_base:
-        selected += _ask_one("Select a base template:", offered("base"))
+        choices = [
+            questionary.Choice(_title(template), value=[template])
+            for template in offered("base")
+        ]
+        choices.append(questionary.Choice("None", value=[]))
+        selected += _prompt(questionary.select, "Select a base template:", choices)
     for template in offered("agents"):
-        if _ask("Enable agent workflows?"):
+        if _prompt(questionary.confirm, "Enable agent workflows?", default=False):
             selected.append(template)
     if offered("additional"):
-        selected += _ask_any("Select additional templates:", offered("additional"))
+        choices = [
+            questionary.Choice(_title(template), value=template)
+            for template in offered("additional")
+        ]
+        selected += _prompt(
+            questionary.checkbox, "Select additional templates:", choices
+        )
     return selected
 
 
