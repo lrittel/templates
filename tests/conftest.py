@@ -99,16 +99,6 @@ class Workspace:
             self.template(name), {file: content.replace(old, new)}, "Upstream change"
         )
 
-    def set_offered_by(self, *questions: str) -> None:
-        """Set the `question` field of the templates in the list."""
-        entries = self.registry.read_text().split("\n\n")
-        self.registry.write_text(
-            "\n\n".join(
-                f'{entry.rstrip()}\nquestion = "{question}"'
-                for entry, question in zip(entries, questions, strict=True)
-            )
-        )
-
     def set_questions(self, name: str, **defaults: str) -> None:
         """Replace the template's questions."""
         questions = "".join(

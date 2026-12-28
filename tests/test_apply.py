@@ -16,24 +16,6 @@ def test_applies_the_selected_templates(workspace, monkeypatch):
     assert commits(workspace.project) == ["chore: apply two"]
 
 
-def test_base_template_gets_the_flake_answer(workspace, monkeypatch):
-    workspace.set_offered_by("nix-flake", "base")
-    workspace.set_questions("two", use_nix_flake="default")
-    answer(monkeypatch, "y", "1")
-    assert workspace.run("apply", "--defaults") == 0
-    assert commits(workspace.project) == ["chore: apply two"]
-    assert workspace.answers("two")["use_nix_flake"] == "true"
-
-
-def test_data_wins_over_the_flake_answer(workspace, monkeypatch):
-    workspace.set_offered_by("nix-flake", "base")
-    workspace.set_questions("two", use_nix_flake="default")
-    answer(monkeypatch, "y", "1")
-    args = ["--defaults", "--data", "use_nix_flake=mine"]
-    assert workspace.run("apply", *args) == 0
-    assert workspace.answers("two")["use_nix_flake"] == "mine"
-
-
 def test_choosing_nothing_creates_nothing(workspace, monkeypatch):
     answer(monkeypatch, "")
     assert workspace.run("apply") == 0

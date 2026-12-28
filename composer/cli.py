@@ -15,9 +15,6 @@ CONFLICT_MARKER = b"<<<<<<< before updating"
 # asks it; the others get the recorded answer.
 SHARED_QUESTIONS = ("project_name", "github_repo", "description")
 
-# The question of the base templates that gets the answer to "Generate a Nix flake?".
-FLAKE_QUESTION = "use_nix_flake"
-
 
 class ComposerError(Exception):
     """Stops the run with a message and an exit code."""
@@ -203,14 +200,11 @@ def _ask_any(question: str, templates: list[Template]) -> list[Template]:
             return [t for number, t in choices.items() if number in numbers]
 
 
-def select_templates(
-    templates: list[Template], applied: set[str]
-) -> tuple[list[Template], list[str]]:
-    """Ask the user which templates to apply.
+def select_templates(templates: list[Template], applied: set[str]) -> list[Template]:
+    """Ask the user which templates to apply, in the order of the list.
 
-    Returns them in the order of the list, and copier arguments that follow from
-    the answers. Leaves out questions that have nothing to offer. A project has one
-    base template: once it is applied, neither it nor the flake is asked for.
+    Leaves out questions that have nothing to offer. A project has one base
+    template, so that question is left out as soon as one is applied.
     """
 
     def offered(question: str) -> list[Template]:
@@ -220,26 +214,16 @@ def select_templates(
             if template.question == question and template.name not in applied
         ]
 
-    flake: list[Template] = []
-    base: list[Template] = []
-    copier_args: list[str] = []
-    if not any(t.question == "base" and t.name in applied for t in templates):
-        asked = offered("nix-flake")
-        if asked and _ask("Generate a Nix flake?"):
-            flake = asked
-        if offered("base"):
-            base = _ask_one("Select a base template:", offered("base"))
-        if asked and base:
-            # Base templates bring their own flake, which would clash.
-            copier_args = ["--data", f"{FLAKE_QUESTION}={str(bool(flake)).lower()}"]
-            flake = []
-    selected = flake + base
+    selected = []
+    has_base = any(t.question == "base" and t.name in applied for t in templates)
+    if offered("base") and not has_base:
+        selected += _ask_one("Select a base template:", offered("base"))
     for template in offered("agents"):
         if _ask("Enable agent workflows?"):
             selected.append(template)
     if offered("additional"):
         selected += _ask_any("Select additional templates:", offered("additional"))
-    return selected, copier_args
+    return selected
 
 
 def _copier(project: Path, *args: str) -> None:
@@ -280,9 +264,7 @@ def apply(
             raise ComposerError(f"Not available: {', '.join(invalid)}")
         selected = [t for t in templates if t.name in names and t.name not in applied]
     else:
-        selected, answers = select_templates(templates, applied)
-        # First, so that the user's own --data wins.
-        copier_args = answers + copier_args
+        selected = select_templates(templates, applied)
     if not selected:
         print("Nothing to apply.")
         return

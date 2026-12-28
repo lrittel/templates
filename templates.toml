@@ -6,10 +6,7 @@
 # url           Anything copier accepts. It ends up in the project's answers file.
 # answers_file  Where new projects record this template's answers. Must be unique.
 # question      Which question of `apply` offers the template:
-#                 nix-flake   "Generate a Nix flake?" (one template at most;
-#                             only applied without a base template)
-#                 base        "Select a base template" (gets the answer about the
-#                             flake as `use_nix_flake`)
+#                 base        "Select a base template"
 #                 agents      "Enable agent workflows?" (one template at most)
 #                 additional  "Select additional templates" (the default)
 
@@ -18,7 +15,7 @@ name = "template-nix-devshell"
 description = "Nix development shell"
 url = "gh:lrittel/template-nix-devshell"
 answers_file = ".copier-answers.nix-devshell.yml"
-question = "nix-flake"
+question = "base"
 
 [[template]]
 name = "template-python"

@@ -15,7 +15,7 @@ _GITHUB = re.compile(
 
 
 # The questions that offer templates, in the order in which they are asked.
-QUESTIONS = ("nix-flake", "base", "agents", "additional")
+QUESTIONS = ("base", "agents", "additional")
 
 
 @dataclass(frozen=True)
@@ -57,7 +57,6 @@ def load_registry(path: Path = DEFAULT_REGISTRY) -> list[Template]:
         raise ValueError(
             f"{path}: sort the templates by question: {', '.join(QUESTIONS)}"
         )
-    for question in ("nix-flake", "agents"):
-        if questions.count(question) > 1:
-            raise ValueError(f"{path}: only one template can have {question}")
+    if questions.count("agents") > 1:
+        raise ValueError(f"{path}: only one template can have agents")
     return templates
