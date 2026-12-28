@@ -16,7 +16,7 @@ def apply(project, *args):
 @pytest.mark.parametrize(
     ("base", "expected_file"),
     [
-        ("template-nix-devshell", "flake.lock"),
+        ("template-nix-flake", "flake.lock"),
         ("template-python", "pyproject.toml"),
         ("template-zephyr", "west.yml"),
         ("template-template", "copier.yml"),

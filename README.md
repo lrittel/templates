@@ -17,7 +17,7 @@ nix run github:lrittel/templates -- update ./my-project
 The directory defaults to the current one. An existing project must be a Git repository without uncommitted changes.
 
 - `apply` first asks which templates to use, then the questions of each chosen template:
-  1. Which base template: a plain Nix development shell, Python, Zephyr, a new copier template, or none?
+  1. Which base template: a general-purpose Nix flake, Python, Zephyr, a new copier template, or none?
   2. Enable agent workflows?
   3. Which additional templates? Left out while there are none.
 - Run `apply` again later to add more templates. It leaves out what the project already has, and the base template question once there is one.
@@ -44,7 +44,7 @@ If an update causes conflicts, `update` stops before committing and lists the fi
 
 ### Known limitation
 
-`template-nix-devshell`, `template-python`, `template-zephyr` and `template-template` all generate `README.md`, `.envrc` and `flake.nix`. They are the base templates, and the questions of `apply` offer only one per project. If you combine them with `--template`, copier asks for each of these files whether to overwrite it, and later updates are likely to conflict.
+`template-nix-flake`, `template-python`, `template-zephyr` and `template-template` all generate `.envrc`, `.gitignore` and `flake.nix`, and all but the first a `README.md`. They are the base templates, and the questions of `apply` offer only one per project. If you combine them with `--template`, copier asks for each of these files whether to overwrite it, and later updates are likely to conflict.
 
 ## The template list
 
@@ -52,7 +52,7 @@ If an update causes conflicts, `update` stops before committing and lists the fi
 
 | Template | Description |
 |---|---|
-| [template-nix-devshell](https://github.com/lrittel/template-nix-devshell) | Nix development shell |
+| [template-nix-flake](https://github.com/lrittel/template-nix-flake) | General-purpose Nix flake |
 | [template-python](https://github.com/lrittel/template-python) | Python project |
 | [template-zephyr](https://github.com/lrittel/template-zephyr) | Embedded project based on the Zephyr RTOS |
 | [template-template](https://github.com/lrittel/template-template) | Repository for a new copier template |

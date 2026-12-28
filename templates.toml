@@ -11,10 +11,10 @@
 #                 additional  "Select additional templates" (the default)
 
 [[template]]
-name = "template-nix-devshell"
-description = "Nix development shell"
-url = "gh:lrittel/template-nix-devshell"
-answers_file = ".copier-answers.nix-devshell.yml"
+name = "template-nix-flake"
+description = "General-purpose Nix flake"
+url = "gh:lrittel/template-nix-flake"
+answers_file = ".copier-answers.nix-flake.yml"
 question = "base"
 
 [[template]]
