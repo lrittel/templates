@@ -1,6 +1,11 @@
 import pytest
 
-from composer.registry import load_registry, normalize_url
+from composer.registry import (
+    DEFAULT_REGISTRY,
+    github_repo,
+    load_registry,
+    normalize_url,
+)
 
 
 @pytest.mark.parametrize(
@@ -28,6 +33,16 @@ def test_other_repositories_differ():
 def test_shipped_list_is_valid():
     templates = load_registry()
     assert templates[-1].name == "template-agents"
+
+
+def test_readme_lists_the_templates():
+    rows = [
+        f"| [{t.name}](https://github.com/{github_repo(t.url)}) | {t.description} |"
+        for t in load_registry()
+    ]
+    readme = (DEFAULT_REGISTRY.parent / "README.md").read_text()
+    listed = [line for line in readme.splitlines() if line.startswith("| [template-")]
+    assert listed == rows
 
 
 def test_duplicate_answers_file_is_rejected(tmp_path):

@@ -16,6 +16,8 @@ description: Add a copier template to templates.toml. Use when asked to add, lis
 
 3. **Choose the `answers_file`.** Use the template's own `_answers_file` from `copier.yml` if it sets one, otherwise `.copier-answers.<short name>.yml`. It must be unique in the list.
 
+   Then add the template to the table in `README.md`, in the same order. `test_readme_lists_the_templates` compares the two.
+
 4. **Compare its questions** with `SHARED_QUESTIONS` in `composer/cli.py`. A question with the same meaning should have the same name, and one with the same name must have the same meaning. Report differences.
 
 5. **Look for clashes:** compare the generated file names with those of the other templates. Report files that more than one template generates, and update "Known limitation" in `README.md`.

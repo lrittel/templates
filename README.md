@@ -46,6 +46,14 @@ If an update causes conflicts, `update` stops before committing and lists the fi
 
 [`templates.toml`](templates.toml) lists the available templates. Its order is the order in which they are applied and updated.
 
+| Template | Description |
+|---|---|
+| [template-nix-devshell](https://github.com/lrittel/template-nix-devshell) | Nix development shell |
+| [template-python](https://github.com/lrittel/template-python) | Python project |
+| [template-zephyr](https://github.com/lrittel/template-zephyr) | Embedded project based on the Zephyr RTOS |
+| [template-template](https://github.com/lrittel/template-template) | Repository for a new copier template |
+| [template-agents](https://github.com/lrittel/template-agents) | Agent-based workflow for Claude Code |
+
 `just clone` clones all listed templates into `clones/` (ignored by Git), or updates existing clones to the latest `main`. Clones with local changes are left untouched. If this checkout has its own Git identity (`user.name`, `user.email`, `user.signingKey`), the clones get it too; a clone with a different one keeps it, with a warning.
 
 ## Development
