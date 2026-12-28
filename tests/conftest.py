@@ -1,0 +1,101 @@
+import json
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from composer.cli import main
+
+
+def git(repository: Path, *args: str) -> str:
+    return subprocess.run(
+        ["git", "-C", repository, *args], check=True, capture_output=True, text=True
+    ).stdout
+
+
+def commit_files(repository: Path, files: dict[str, str], message: str) -> None:
+    for name, content in files.items():
+        path = repository / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content)
+    git(repository, "add", "--all")
+    git(repository, "commit", "--quiet", "--message", message)
+
+
+def commits(repository: Path) -> list[str]:
+    """Commit subjects, oldest first."""
+    return git(repository, "log", "--reverse", "--format=%s").splitlines()
+
+
+@pytest.fixture(autouse=True)
+def git_config(tmp_path, monkeypatch) -> Path:
+    """Keep the user's Git configuration (signing, hooks) out of the tests."""
+    config = tmp_path / "gitconfig"
+    config.write_text(
+        "[user]\n\tname = Test\n\temail = test@example.com\n"
+        "[init]\n\tdefaultBranch = main\n"
+    )
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(config))
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    return config
+
+
+class Workspace:
+    """Templates `one`, `two` and `three` (not ready), and a project directory."""
+
+    def __init__(self, root: Path):
+        self.root = root
+        self.project = root / "project"
+        self.registry = root / "templates.toml"
+        entries = []
+        for name in ("one", "two", "three"):
+            repository = self.template(name)
+            repository.mkdir(parents=True)
+            git(repository, "init", "--quiet")
+            answers = "template/{{ _copier_conf.answers_file }}.jinja"
+            commit_files(
+                repository,
+                {
+                    "copier.yml": "_subdirectory: template\n"
+                    f"_tasks:\n  - echo {name} >> tasks.log\n"
+                    "project_name:\n  type: str\n  default: unnamed\n",
+                    answers: "{{ _copier_answers|to_nice_yaml -}}\n",
+                    f"template/{name}.txt.jinja": "{{ project_name }}\n"
+                    "a\nb\nc\nd\ne\nf\nlast\n",
+                    "template/.gitignore": "tasks.log\n",
+                },
+                "Initial",
+            )
+            entries.append(
+                f"[[template]]\nname = {json.dumps(name)}\n"
+                f'description = "Template {name}"\n'
+                f"url = {json.dumps(str(repository))}\n"
+                f'answers_file = ".copier-answers.{name}.yml"\n'
+                f"ready = {json.dumps(name != 'three')}\n"
+            )
+        self.registry.write_text("\n".join(entries))
+
+    def template(self, name: str) -> Path:
+        return self.root / "sources" / name
+
+    def change_template(self, name: str, old: str, new: str) -> None:
+        file = f"template/{name}.txt.jinja"
+        content = (self.template(name) / file).read_text()
+        assert old in content
+        commit_files(
+            self.template(name), {file: content.replace(old, new)}, "Upstream change"
+        )
+
+    def run(self, command: str, *args: str) -> int:
+        return main(
+            [command, str(self.project), "--registry", str(self.registry), *args]
+        )
+
+    def apply(self, *names: str) -> None:
+        args = [arg for name in names for arg in ("--template", name)]
+        assert self.run("apply", "--defaults", *args) == 0
+
+
+@pytest.fixture
+def workspace(tmp_path) -> Workspace:
+    return Workspace(tmp_path)

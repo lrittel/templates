@@ -1,0 +1,98 @@
+import pytest
+from conftest import commit_files, commits, git
+
+
+def answer(monkeypatch, *answers):
+    questions = []
+    remaining = iter(answers)
+
+    def fake_input(prompt):
+        questions.append(prompt)
+        return next(remaining)
+
+    monkeypatch.setattr("builtins.input", fake_input)
+    return questions
+
+
+def test_applies_in_list_order_with_one_commit_each(workspace):
+    workspace.apply("two", "one")
+    assert commits(workspace.project) == ["chore: apply one", "chore: apply two"]
+    assert (workspace.project / "tasks.log").read_text() == "one\ntwo\n"
+    assert (workspace.project / ".copier-answers.one.yml").exists()
+    assert (workspace.project / ".copier-answers.two.yml").exists()
+    assert git(workspace.project, "status", "--porcelain") == ""
+
+
+def test_asks_for_each_ready_template(workspace, monkeypatch):
+    questions = answer(monkeypatch, "maybe", "n", "y")
+    assert workspace.run("apply", "--defaults") == 0
+    assert ["one" in q for q in questions] == [True, True, False]
+    assert not any("three" in question for question in questions)
+    assert commits(workspace.project) == ["chore: apply two"]
+
+
+def test_choosing_nothing_creates_nothing(workspace, monkeypatch):
+    answer(monkeypatch, "", "")
+    assert workspace.run("apply") == 0
+    assert not workspace.project.exists()
+
+
+def test_data_reaches_every_template(workspace):
+    args = ["--defaults", "--template", "one", "--template", "two"]
+    assert workspace.run("apply", *args, "--data", "project_name=shared") == 0
+    for name in ("one", "two"):
+        content = (workspace.project / f"{name}.txt").read_text()
+        assert content.startswith("shared\n")
+
+
+def test_adds_a_template_to_an_existing_project(workspace, monkeypatch):
+    workspace.apply("one")
+    questions = answer(monkeypatch, "y")
+    assert workspace.run("apply", "--defaults") == 0
+    assert len(questions) == 1
+    assert commits(workspace.project) == ["chore: apply one", "chore: apply two"]
+
+
+@pytest.mark.parametrize("name", ["three", "missing"])
+def test_rejects_unavailable_template(workspace, capsys, name):
+    assert workspace.run("apply", "--template", name) == 1
+    assert f"Not available: {name}" in capsys.readouterr().err
+    assert not workspace.project.exists()
+
+
+def test_refuses_dirty_project(workspace, capsys):
+    workspace.apply("one")
+    (workspace.project / "new.txt").write_text("")
+    assert workspace.run("apply", "--template", "two") == 1
+    assert "uncommitted changes" in capsys.readouterr().err
+
+
+def test_refuses_directory_without_repository(workspace, capsys):
+    workspace.project.mkdir()
+    (workspace.project / "file.txt").write_text("")
+    assert workspace.run("apply", "--template", "one") == 1
+    assert "root of a Git repository" in capsys.readouterr().err
+    assert not (workspace.project / ".git").exists()
+
+
+def test_missing_identity_stops_before_copier(workspace, git_config, capsys):
+    config = git_config.read_text()
+    git_config.write_text("[user]\n\tuseConfigOnly = true\n")
+    assert workspace.run("apply", "--defaults", "--template", "one") == 1
+    assert "no author identity" in capsys.readouterr().err
+    assert [path.name for path in workspace.project.iterdir()] == [".git"]
+
+    git_config.write_text(config)
+    workspace.apply("one")
+    assert commits(workspace.project) == ["chore: apply one"]
+
+
+def test_stops_when_copier_fails(workspace):
+    commit_files(
+        workspace.template("one"),
+        {"copier.yml": "_subdirectory: template\n_tasks:\n  - exit 3\n"},
+        "Break",
+    )
+    args = ["--defaults", "--template", "one", "--template", "two"]
+    assert workspace.run("apply", *args) != 0
+    assert not (workspace.project / "two.txt").exists()
