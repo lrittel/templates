@@ -18,7 +18,7 @@ def apply(project, *args):
     [
         ("template-nix-flake", "flake.lock"),
         ("template-python", "pyproject.toml"),
-        ("template-zephyr", "west.yml"),
+        ("template-zephyr", "manifest/west.yml"),
         ("template-template", "copier.yml"),
     ],
 )
@@ -35,6 +35,28 @@ def test_base_with_agents(tmp_path, base, expected_file):
 
     assert main(["update", str(project), "--defaults"]) == 0
     assert git(project, "status", "--porcelain") == ""
+
+
+def test_agents_alone(tmp_path):
+    project = tmp_path / "project"
+    args = ["--template", "template-agents", "--data", "project_name=alone"]
+    args += ["--data", "github_repo=example/alone"]
+    assert apply(project, *args) == 0
+    assert commits(project) == ["chore: apply template-agents"]
+
+    assert main(["update", str(project), "--defaults"]) == 0
+    assert git(project, "status", "--porcelain") == ""
+
+
+def test_github_repo_is_shared(tmp_path):
+    project = tmp_path / "project"
+    args = ["--template", "template-template", "--data", "title=Shared"]
+    assert apply(project, *args, "--data", "github_repo=example/shared") == 0
+    # Without a github_repo of its own, template-agents gets template-template's.
+    args = ["--template", "template-agents", "--data", "project_name=shared-name"]
+    assert apply(project, *args) == 0
+    answers = yaml.safe_load((project / ".copier-answers.agents.yml").read_text())
+    assert answers["github_repo"] == "example/shared"
 
 
 def test_project_name_is_shared(tmp_path):
