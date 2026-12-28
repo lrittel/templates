@@ -11,7 +11,7 @@ Each directory in `clones/` is its own repository. Address it with `git -C clone
 
 1. Run `just clone`, which updates `main` and checks it out. If it leaves a clone untouched because of local changes, ask the user what to do with them.
 2. Check the identity: `git -C clones/<name> var GIT_AUTHOR_IDENT`. `just clone` copies it from this checkout. If the check fails, or `just clone` warned about a different identity, ask the user.
-3. Create a branch from `main`, named after the change, such as `validate-project-name`. Use the same name in every template that gets the same change. For unreleased work, such as the `template-zephyr` rework, branch from its rework branch instead.
+3. Create a branch from `main`, named after the change, such as `validate-project-name`. Use the same name in every template that gets the same change. For unreleased work, branch from the branch it is on instead.
 
 `main` in a clone only ever follows `origin/main`: with a commit of its own, `just clone` can't fast-forward it any more. `just clone` also switches a clean clone back to `main`, so switch to your branch again after running it.
 
@@ -22,7 +22,7 @@ Each directory in `clones/` is its own repository. Address it with `git -C clone
 3. Test through the composer, with a list that points to the clones:
 
    ```shell
-   sed -e "s|gh:lrittel/|$PWD/clones/|" -e '/^ready = false$/d' templates.toml > "$TMPDIR/templates.toml"
+   sed "s|gh:lrittel/|$PWD/clones/|" templates.toml > "$TMPDIR/templates.toml"
    ```
 
    Pass it with `--registry "$TMPDIR/templates.toml"`. Copier uses whatever the clone has checked out, including uncommitted changes. So with the clone on `main`, `just run apply` to a temporary project; then switch the clone to your branch and `just run update` that project. This tests what existing projects will go through. Also apply the branch to a new project.

@@ -1,4 +1,3 @@
-import pytest
 from conftest import commit_files, commits, git
 
 
@@ -23,11 +22,10 @@ def test_applies_in_list_order_with_one_commit_each(workspace):
     assert git(workspace.project, "status", "--porcelain") == ""
 
 
-def test_asks_for_each_ready_template(workspace, monkeypatch):
+def test_asks_for_each_template(workspace, monkeypatch):
     questions = answer(monkeypatch, "maybe", "n", "y")
     assert workspace.run("apply", "--defaults") == 0
     assert ["one" in q for q in questions] == [True, True, False]
-    assert not any("three" in question for question in questions)
     assert commits(workspace.project) == ["chore: apply two"]
 
 
@@ -84,10 +82,9 @@ def test_adds_a_template_to_an_existing_project(workspace, monkeypatch):
     assert commits(workspace.project) == ["chore: apply one", "chore: apply two"]
 
 
-@pytest.mark.parametrize("name", ["three", "missing"])
-def test_rejects_unavailable_template(workspace, capsys, name):
-    assert workspace.run("apply", "--template", name) == 1
-    assert f"Not available: {name}" in capsys.readouterr().err
+def test_rejects_unknown_template(workspace, capsys):
+    assert workspace.run("apply", "--template", "missing") == 1
+    assert "Not available: missing" in capsys.readouterr().err
     assert not workspace.project.exists()
 
 

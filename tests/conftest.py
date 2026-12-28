@@ -42,14 +42,14 @@ def git_config(tmp_path, monkeypatch) -> Path:
 
 
 class Workspace:
-    """Templates `one`, `two` and `three` (not ready), and a project directory."""
+    """Templates `one` and `two`, and a project directory."""
 
     def __init__(self, root: Path):
         self.root = root
         self.project = root / "project"
         self.registry = root / "templates.toml"
         entries = []
-        for name in ("one", "two", "three"):
+        for name in ("one", "two"):
             repository = self.template(name)
             repository.mkdir(parents=True)
             git(repository, "init", "--quiet")
@@ -72,7 +72,6 @@ class Workspace:
                 f'description = "Template {name}"\n'
                 f"url = {json.dumps(str(repository))}\n"
                 f'answers_file = ".copier-answers.{name}.yml"\n'
-                f"ready = {json.dumps(name != 'three')}\n"
             )
         self.registry.write_text("\n".join(entries))
 

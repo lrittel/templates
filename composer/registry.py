@@ -20,7 +20,6 @@ class Template:
     description: str
     url: str
     answers_file: str
-    ready: bool = True
 
 
 def github_repo(url: str) -> str | None:

@@ -18,6 +18,7 @@ def apply(project, *args):
     [
         ("template-nix-devshell", "flake.lock"),
         ("template-python", "pyproject.toml"),
+        ("template-zephyr", "west.yml"),
         ("template-template", "copier.yml"),
     ],
 )
@@ -25,7 +26,7 @@ def test_base_with_agents(tmp_path, base, expected_file):
     project = tmp_path / "project"
     args = ["--template", base, "--template", "template-agents"]
     args += ["--data", "project_name=layered", "--data", "github_repo=example/layered"]
-    args += ["--data", "title=Layered"]
+    args += ["--data", "title=Layered", "--data", "zephyr_board=nucleo_l476rg"]
     assert apply(project, *args) == 0
     expected = [f"chore: apply {base}", "chore: apply template-agents"]
     assert commits(project) == expected

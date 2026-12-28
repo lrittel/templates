@@ -6,8 +6,6 @@
 # description   Shown in prompts.
 # url           Anything copier accepts. It ends up in the project's answers file.
 # answers_file  Where new projects record this template's answers. Must be unique.
-# ready         Optional, default true. `false` lists and clones the template, but
-#               doesn't offer it to projects.
 
 [[template]]
 name = "template-nix-devshell"
@@ -26,8 +24,6 @@ name = "template-zephyr"
 description = "Embedded project based on the Zephyr RTOS"
 url = "gh:lrittel/template-zephyr"
 answers_file = ".copier-answers.zephyr.yml"
-# Its main branch has no copier.yml yet.
-ready = false
 
 [[template]]
 name = "template-template"

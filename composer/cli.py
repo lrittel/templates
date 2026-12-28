@@ -204,11 +204,11 @@ def apply(
     for template in templates:
         if template.name in applied:
             print(f"{template.name} is already applied; `update` updates it.")
-        elif template.ready:
+        else:
             available.append(template)
 
     if names:
-        valid = {template.name for template in available} | applied
+        valid = {template.name for template in templates}
         invalid = [name for name in names if name not in valid]
         if invalid:
             raise ComposerError(f"Not available: {', '.join(invalid)}")

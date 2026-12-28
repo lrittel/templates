@@ -28,7 +28,6 @@ def test_other_repositories_differ():
 def test_shipped_list_is_valid():
     templates = load_registry()
     assert templates[-1].name == "template-agents"
-    assert [t.name for t in templates if not t.ready] == ["template-zephyr"]
 
 
 def test_duplicate_answers_file_is_rejected(tmp_path):
