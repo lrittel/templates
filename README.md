@@ -47,7 +47,7 @@ If an update causes conflicts, `update` stops before committing and lists the fi
 
 `template-nix-flake`, `template-python`, `template-zephyr` and `template-template` all generate `.envrc`, `.gitignore` and `flake.nix`, and all but the first a `README.md`. They are the base templates, and the questions of `apply` offer only one per project. If you combine them with `--template`, copier asks for each of these files whether to overwrite it, and later updates are likely to conflict.
 
-`template-hugo-docs` generates the same root files, and a `Justfile`, if its question `dev_environment` is answered with yes, the default. Answer no (`--data dev_environment=false`) in a project with a base template, then connect the site as its message after `apply` describes. With `template-python`, also answer no to `use_mkdocs`: both sites would use `docs/`.
+`template-hugo-docs` generates the same root files, and a `Justfile`, if its question `dev_environment` is answered with yes, the default. Answer no (`--data dev_environment=false`) in a project with a base template, then connect the site as its message after `apply` describes.
 
 ## The template list
 

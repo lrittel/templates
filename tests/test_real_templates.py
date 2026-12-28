@@ -65,8 +65,8 @@ def test_docs_with_base_and_agents(tmp_path):
     names = ["template-python", "template-agents", "template-hugo-docs"]
     args = [arg for name in names for arg in ("--template", name)]
     args += ["--data", "project_name=layered", "--data", "github_repo=example/layered"]
-    # Both would generate files that template-python has, or a second site in docs/.
-    args += ["--data", "dev_environment=false", "--data", "use_mkdocs=false"]
+    # Its files would clash with those of template-python.
+    args += ["--data", "dev_environment=false"]
     assert apply(project, *args) == 0
     assert commits(project) == [f"chore: apply {name}" for name in names]
     assert (project / "docs/hugo.yaml").exists()
