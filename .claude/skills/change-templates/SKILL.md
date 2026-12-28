@@ -10,7 +10,7 @@ Each directory in `clones/` is its own repository. Address it with `git -C clone
 ## 1. Prepare each affected clone
 
 1. Run `just clone`, which updates `main` and checks it out. If it leaves a clone untouched because of local changes, ask the user what to do with them.
-2. Check the identity: `git -C clones/<name> var GIT_AUTHOR_IDENT`. Fresh clones have none. If it fails, ask the user to set it; they configure it per repository.
+2. Check the identity: `git -C clones/<name> var GIT_AUTHOR_IDENT`. `just clone` copies it from this checkout. If the check fails, or `just clone` warned about a different identity, ask the user.
 3. Create a branch from `main`, named after the change, such as `validate-project-name`. Use the same name in every template that gets the same change. For unreleased work, such as the `template-zephyr` rework, branch from its rework branch instead.
 
 `main` in a clone only ever follows `origin/main`: with a commit of its own, `just clone` can't fast-forward it any more. `just clone` also switches a clean clone back to `main`, so switch to your branch again after running it.

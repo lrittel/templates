@@ -1,7 +1,7 @@
 _list:
     @just --list
 
-# Clones every listed template into clones/, or updates the clones to the latest main.
+# Clones every listed template into clones/, or updates the clones to the latest main, and copies this checkout's Git identity to them.
 [group("templates")]
 clone:
     python -m composer.clone

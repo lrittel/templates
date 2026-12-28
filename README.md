@@ -46,7 +46,7 @@ If an update causes conflicts, `update` stops before committing and lists the fi
 
 [`templates.toml`](templates.toml) lists the available templates. Its order is the order in which they are applied and updated. A template with `ready = false` is listed, but not offered; `template-zephyr` is one until it has a `copier.yml`.
 
-`just clone` clones all listed templates into `clones/` (ignored by Git), or updates existing clones to the latest `main`. Clones with local changes are left untouched.
+`just clone` clones all listed templates into `clones/` (ignored by Git), or updates existing clones to the latest `main`. Clones with local changes are left untouched. If this checkout has its own Git identity (`user.name`, `user.email`, `user.signingKey`), the clones get it too; a clone with a different one keeps it, with a warning.
 
 ## Development
 
