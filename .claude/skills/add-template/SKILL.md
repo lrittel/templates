@@ -12,7 +12,7 @@ description: Add a copier template to templates.toml. Use when asked to add, lis
 
    If one of the last two is missing, don't add the template: tell the user what is missing. Don't change the template's repository unless asked.
 
-2. **Choose the `question`** that offers the template: `base` for the main content of a project, of which it has only one, otherwise `additional`. The header of `templates.toml` lists all values. The position in `templates.toml` is the apply and update order; the templates have to be sorted by question.
+2. **Choose the `question`** that offers the template: `base` for the main content of a project, of which it has only one, `docs` for a way to build its documentation, also only one, otherwise `additional`. The header of `templates.toml` lists all values. The position in `templates.toml` is the apply and update order; the templates have to be sorted by question.
 
 3. **Choose the `answers_file`.** Use the template's own `_answers_file` from `copier.yml` if it sets one, otherwise `.copier-answers.<short name>.yml`. It must be unique in the list.
 

@@ -8,6 +8,7 @@
 # question      Which question of `apply` offers the template:
 #                 base        "Select a base template"
 #                 agents      "Enable agent workflows?" (one template at most)
+#                 docs        "How should documentation be built?"
 #                 additional  "Select additional templates" (the default)
 
 [[template]]
@@ -44,3 +45,10 @@ description = "Agent-based workflow for Claude Code"
 url = "gh:lrittel/template-agents"
 answers_file = ".copier-answers.agents.yml"
 question = "agents"
+
+[[template]]
+name = "template-hugo-docs"
+description = "Documentation site built with Hugo"
+url = "gh:lrittel/template-hugo-docs"
+answers_file = ".copier-answers.docs.yml"
+question = "docs"

@@ -174,8 +174,8 @@ def _title(template: Template) -> str:
 def select_templates(templates: list[Template], applied: set[str]) -> list[Template]:
     """Ask the user which templates to apply, in the order of the list.
 
-    Leaves out questions that have nothing to offer. A project has one base
-    template, so that question is left out as soon as one is applied.
+    Leaves out questions that have nothing to offer. A project has one base and
+    one docs template, so each question is left out as soon as one is applied.
     """
 
     def offered(question: str) -> list[Template]:
@@ -185,18 +185,22 @@ def select_templates(templates: list[Template], applied: set[str]) -> list[Templ
             if template.question == question and template.name not in applied
         ]
 
-    selected = []
-    has_base = any(t.question == "base" and t.name in applied for t in templates)
-    if offered("base") and not has_base:
+    def select_one(question: str, message: str) -> list[Template]:
+        answered = any(t.question == question and t.name in applied for t in templates)
+        if answered or not offered(question):
+            return []
         choices = [
             questionary.Choice(_title(template), value=[template])
-            for template in offered("base")
+            for template in offered(question)
         ]
         choices.append(questionary.Choice("None", value=[]))
-        selected += _prompt(questionary.select, "Select a base template:", choices)
+        return _prompt(questionary.select, message, choices)
+
+    selected = select_one("base", "Select a base template:")
     for template in offered("agents"):
         if _prompt(questionary.confirm, "Enable agent workflows?", default=False):
             selected.append(template)
+    selected += select_one("docs", "How should documentation be built?")
     if offered("additional"):
         choices = [
             questionary.Choice(_title(template), value=template)

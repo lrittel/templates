@@ -15,7 +15,7 @@ _GITHUB = re.compile(
 
 
 # The questions that offer templates, in the order in which they are asked.
-QUESTIONS = ("base", "agents", "additional")
+QUESTIONS = ("base", "agents", "docs", "additional")
 
 
 @dataclass(frozen=True)

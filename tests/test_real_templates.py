@@ -48,6 +48,36 @@ def test_agents_alone(tmp_path):
     assert git(project, "status", "--porcelain") == ""
 
 
+def test_docs_alone(tmp_path):
+    project = tmp_path / "project"
+    args = ["--template", "template-hugo-docs", "--data", "project_name=alone"]
+    assert apply(project, *args) == 0
+    assert commits(project) == ["chore: apply template-hugo-docs"]
+    assert (project / "docs/hugo.yaml").exists()
+    assert (project / "flake.nix").exists()
+
+    assert main(["update", str(project), "--defaults"]) == 0
+    assert git(project, "status", "--porcelain") == ""
+
+
+def test_docs_with_base_and_agents(tmp_path):
+    project = tmp_path / "project"
+    names = ["template-python", "template-agents", "template-hugo-docs"]
+    args = [arg for name in names for arg in ("--template", name)]
+    args += ["--data", "project_name=layered", "--data", "github_repo=example/layered"]
+    # Both would generate files that template-python has, or a second site in docs/.
+    args += ["--data", "dev_environment=false", "--data", "use_mkdocs=false"]
+    assert apply(project, *args) == 0
+    assert commits(project) == [f"chore: apply {name}" for name in names]
+    assert (project / "docs/hugo.yaml").exists()
+    answers = yaml.safe_load((project / ".copier-answers.docs.yml").read_text())
+    assert answers["project_name"] == "layered"
+    assert answers["github_repo"] == "example/layered"
+
+    assert main(["update", str(project), "--defaults"]) == 0
+    assert git(project, "status", "--porcelain") == ""
+
+
 def test_github_repo_is_shared(tmp_path):
     project = tmp_path / "project"
     args = ["--template", "template-template", "--data", "title=Shared"]

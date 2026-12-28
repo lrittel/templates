@@ -19,8 +19,9 @@ The directory defaults to the current one. An existing project must be a Git rep
 - `apply` first asks which templates to use, then the questions of each chosen template:
   1. Which base template: a general-purpose Nix flake, Python, Zephyr, a new copier template, or none?
   2. Enable agent workflows?
-  3. Which additional templates? Left out while there are none.
-- Run `apply` again later to add more templates. It leaves out what the project already has, and the base template question once there is one.
+  3. How should documentation be built: with Hugo, or not at all?
+  4. Which additional templates? Left out while there are none.
+- Run `apply` again later to add more templates. It leaves out what the project already has, and the questions about the base template and the documentation once they have a template.
 - `project_name`, `github_repo` and `description` are asked only once: later templates get the answer that an earlier one recorded.
 - `update` finds the project's templates through their `.copier-answers*.yml` files and asks only questions that are new.
 - Every template gets its own commit. These commits skip the project's Git hooks.
@@ -46,6 +47,8 @@ If an update causes conflicts, `update` stops before committing and lists the fi
 
 `template-nix-flake`, `template-python`, `template-zephyr` and `template-template` all generate `.envrc`, `.gitignore` and `flake.nix`, and all but the first a `README.md`. They are the base templates, and the questions of `apply` offer only one per project. If you combine them with `--template`, copier asks for each of these files whether to overwrite it, and later updates are likely to conflict.
 
+`template-hugo-docs` generates the same root files, and a `Justfile`, if its question `dev_environment` is answered with yes, the default. Answer no (`--data dev_environment=false`) in a project with a base template, then connect the site as its message after `apply` describes. With `template-python`, also answer no to `use_mkdocs`: both sites would use `docs/`.
+
 ## The template list
 
 [`templates.toml`](templates.toml) lists the available templates. Its order is the order in which they are applied and updated, and follows the questions of `apply`.
@@ -57,6 +60,7 @@ If an update causes conflicts, `update` stops before committing and lists the fi
 | [template-zephyr](https://github.com/lrittel/template-zephyr) | Embedded project based on the Zephyr RTOS |
 | [template-template](https://github.com/lrittel/template-template) | Repository for a new copier template |
 | [template-agents](https://github.com/lrittel/template-agents) | Agent-based workflow for Claude Code |
+| [template-hugo-docs](https://github.com/lrittel/template-hugo-docs) | Documentation site built with Hugo |
 
 `just clone` clones all listed templates into `clones/` (ignored by Git), or updates existing clones to the latest `main`. Clones with local changes are left untouched. If this checkout has its own Git identity (`user.name`, `user.email`, `user.signingKey`), the clones get it too; a clone with a different one keeps it, with a warning.
 
