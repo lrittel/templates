@@ -27,6 +27,7 @@ Applies several copier templates to one project, in a fixed order, and updates t
 - **`UPDATE_COMMAND` goes to every template as `update_command`,** a hidden question of `template-agents`. Its skill relies on `update` committing each template, stopping at conflicts, and accepting `--defaults` and `--data`.
 - **Don't rename an `answers_file` in the list** without checking that the template doesn't rely on it.
 - **Copier exits with 0 when an update leaves conflicts.** `_conflicts()` has to run before every update commit.
+- **The `orchestrate` skill has a local extension:** the section "Template repositories" and the file it links. Keep both when an update of `template-agents` changes the skill.
 - **Never discard a user's changes:** require a clean tree, stop on errors, and leave the cleanup to the user.
 
 ## Sandbox

@@ -11,6 +11,10 @@ Invoke the other skills through the Skill tool when a step names them: `execute-
 
 Stay the orchestrator. Do not write or edit code or tests. Delegate with the briefs that "Briefs" in `execute-ticket` describes, and keep your context small.
 
+## Template repositories
+
+A run also covers the template repositories in `clones/` that have this skill. Before step 1, read [`template-repositories.md`](template-repositories.md): it says which ones take part and how the steps below combine across repositories.
+
 ## 1. Survey
 
 If the working tree is clean and the argument isn't `plan`, update the trunk first, so that new stacks don't start from an old one: `git switch main`, then `git pull --ff-only origin main`. If the pull fails, go on with the local trunk and say so in the wrap-up.
