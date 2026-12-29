@@ -67,12 +67,12 @@ def test_docs_with_base_and_agents(tmp_path):
     names = ["template-python", "template-agents", "template-hugo-docs"]
     args = [arg for name in names for arg in ("--template", name)]
     args += ["--data", "project_name=layered", "--data", "github_repo=example/layered"]
-    # Its files would clash with those of template-python.
-    args += ["--data", "dev_environment=false"]
     assert apply(project, *args) == 0
     assert commits(project) == [f"chore: apply {name}" for name in names]
     assert (project / "docs/hugo.yaml").exists()
     answers = yaml.safe_load((project / ".copier-answers.docs.yml").read_text())
+    # Its files would clash with those of template-python.
+    assert answers["dev_environment"] is False
     assert answers["project_name"] == "layered"
     assert answers["github_repo"] == "example/layered"
 

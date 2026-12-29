@@ -159,6 +159,20 @@ def _shared_answers(
     return args
 
 
+def _base_data(
+    project: Path, templates: list[Template], template: Template
+) -> list[str]:
+    """Return the answers that keep `template` off the base template's files.
+
+    Only `apply` needs them: copier records them for later updates.
+    """
+    applied = find_applied(project, templates)[0]
+    if not any(other.question == "base" for other, _ in applied):
+        return []
+    data = template.data_with_base.items()
+    return [arg for key, value in data for arg in ("--data", f"{key}={value}")]
+
+
 def _prompt(
     kind: Callable[..., questionary.Question], *args: Any, **kwargs: Any
 ) -> Any:
@@ -287,6 +301,7 @@ def apply(
             "--answers-file",
             template.answers_file,
             *_shared_answers(project, templates, copier_args),
+            *_base_data(project, templates, template),
             *copier_args,
             template.url,
         )

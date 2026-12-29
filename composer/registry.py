@@ -2,7 +2,7 @@
 
 import re
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 DEFAULT_REGISTRY = Path(__file__).resolve().parent.parent / "templates.toml"
@@ -25,6 +25,7 @@ class Template:
     url: str
     answers_file: str
     question: str = "additional"
+    data_with_base: dict[str, str] = field(default_factory=dict)
 
 
 def github_repo(url: str) -> str | None:
@@ -45,10 +46,10 @@ def load_registry(path: Path = DEFAULT_REGISTRY) -> list[Template]:
     """Load the templates in the order in which they are applied."""
     with path.open("rb") as file:
         templates = [Template(**entry) for entry in tomllib.load(file)["template"]]
-    for field in ("name", "answers_file"):
-        values = [getattr(template, field) for template in templates]
+    for unique in ("name", "answers_file"):
+        values = [getattr(template, unique) for template in templates]
         if len(set(values)) != len(values):
-            raise ValueError(f"{path}: every template needs its own {field}")
+            raise ValueError(f"{path}: every template needs its own {unique}")
     questions = [template.question for template in templates]
     unknown = set(questions) - set(QUESTIONS)
     if unknown:

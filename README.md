@@ -48,7 +48,7 @@ If an update causes conflicts, `update` stops before committing and lists the fi
 
 `template-nix-flake`, `template-python`, `template-rust`, `template-webapp`, `template-zephyr` and `template-template` all generate `.envrc`, `.gitignore` and `flake.nix`, and all but the first a `README.md`. They are the base templates, so `apply` accepts only one of them per project, also with `--template`.
 
-`template-hugo-docs` generates the same root files, and a `Justfile`, if its question `dev_environment` is answered with yes, the default. Answer no (`--data dev_environment=false`) in a project with a base template, then connect the site as its message after `apply` describes.
+`template-hugo-docs` generates the same root files, and a `Justfile`, if its question `dev_environment` is answered with yes, the default. In a project with a base template, `apply` answers no instead of asking (`data_with_base` in the template list); connect the site as the template's message after `apply` describes. This only works in that order: if the project already has `template-hugo-docs` with its own environment, adding a base template still clashes.
 
 In a project with `template-webapp`, `just check` fails if `template-agents` or `template-hugo-docs` is added: Prettier checks all of `docs/` and the Markdown files in the root, which these templates don't format with it.
 

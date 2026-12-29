@@ -25,6 +25,7 @@ Applies several copier templates to one project, in a fixed order, and updates t
 - **Match a project's templates by `_src_path`, never by file name:** projects made without this script use `.copier-answers.yml`.
 - **Questions in `SHARED_QUESTIONS` are asked once,** by the first template in the list that has them. Their names must mean the same in every template, and their validators must be the same, because an answer that a later template rejects stops the run.
 - **`UPDATE_COMMAND` goes to every template as `update_command`,** a hidden question of `template-agents`. Its skill relies on `update` committing each template, stopping at conflicts, and accepting `--defaults` and `--data`.
+- **Avoid overlapping files through recorded answers,** such as `data_with_base` in the list. Copier doesn't record `--skip`, `--exclude` and `--overwrite`, so every update would need them again.
 - **Don't rename an `answers_file` in the list** without checking that the template doesn't rely on it.
 - **Copier exits with 0 when an update leaves conflicts.** `_conflicts()` has to run before every update commit.
 - **The `orchestrate` skill has a local extension:** the section "Template repositories" and the file it links. Keep both when an update of `template-agents` changes the skill.

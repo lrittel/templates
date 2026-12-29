@@ -92,6 +92,31 @@ def test_refuses_two_base_templates(workspace, capsys):
     assert commits(workspace.project) == ["chore: apply one"]
 
 
+def test_passes_data_with_base_only_on_top_of_a_base_template(workspace):
+    workspace.set_questions("two", dev_environment="true")
+    registry = workspace.registry.read_text()
+    one, two = registry.split("\n\n")
+    two += 'data_with_base = { dev_environment = "false" }\n'
+
+    workspace.registry.write_text(f"{one}\n\n{two}")
+    workspace.apply("one", "two")
+    assert workspace.answers("two")["dev_environment"] == "true"
+
+    workspace.registry.write_text(f'{one}\nquestion = "base"\n\n{two}')
+    workspace.project = workspace.root / "with-base"
+    workspace.apply("one", "two")
+    assert workspace.answers("two")["dev_environment"] == "false"
+    # Recorded, so an update keeps it.
+    assert workspace.run("update", "--defaults") == 0
+    assert workspace.answers("two")["dev_environment"] == "false"
+
+    # The user's own answer wins.
+    workspace.project = workspace.root / "own-answer"
+    args = ["--template", "one", "--template", "two", "--data", "dev_environment=own"]
+    assert workspace.run("apply", "--defaults", *args) == 0
+    assert workspace.answers("two")["dev_environment"] == "own"
+
+
 def test_refuses_dirty_project(workspace, capsys):
     workspace.apply("one")
     (workspace.project / "new.txt").write_text("")

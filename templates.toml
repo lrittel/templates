@@ -10,6 +10,8 @@
 #                 agents      "Enable agent workflows?" (one template at most)
 #                 docs        "How should documentation be built?"
 #                 additional  "Select additional templates" (the default)
+# data_with_base  Answers, as strings, for a project that has a base template.
+#               Leaves out files that the base template also generates.
 
 [[template]]
 name = "template-nix-flake"
@@ -66,3 +68,4 @@ description = "Documentation site built with Hugo"
 url = "gh:lrittel/template-hugo-docs"
 answers_file = ".copier-answers.docs.yml"
 question = "docs"
+data_with_base = { dev_environment = "false" }
