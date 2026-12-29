@@ -18,6 +18,7 @@ def apply(project, *args):
     [
         ("template-nix-flake", "flake.lock"),
         ("template-python", "pyproject.toml"),
+        ("template-rust", "Cargo.toml"),
         ("template-webapp", "backend/pyproject.toml"),
         ("template-zephyr", "manifest/west.yml"),
         ("template-template", "copier.yml"),

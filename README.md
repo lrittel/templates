@@ -17,7 +17,7 @@ nix run github:lrittel/templates -- update ./my-project
 The directory defaults to the current one. An existing project must be a Git repository without uncommitted changes.
 
 - `apply` first asks which templates to use, then the questions of each chosen template:
-  1. Which base template: a general-purpose Nix flake, Python, a web app, Zephyr, a new copier template, or none?
+  1. Which base template: a general-purpose Nix flake, Python, Rust, a web app, Zephyr, a new copier template, or none?
   2. Enable agent workflows?
   3. How should documentation be built: with Hugo, or not at all?
   4. Which additional templates? Left out while there are none.
@@ -46,7 +46,7 @@ If an update causes conflicts, `update` stops before committing and lists the fi
 
 ### Known limitation
 
-`template-nix-flake`, `template-python`, `template-webapp`, `template-zephyr` and `template-template` all generate `.envrc`, `.gitignore` and `flake.nix`, and all but the first a `README.md`. They are the base templates, so `apply` accepts only one of them per project, also with `--template`.
+`template-nix-flake`, `template-python`, `template-rust`, `template-webapp`, `template-zephyr` and `template-template` all generate `.envrc`, `.gitignore` and `flake.nix`, and all but the first a `README.md`. They are the base templates, so `apply` accepts only one of them per project, also with `--template`.
 
 `template-hugo-docs` generates the same root files, and a `Justfile`, if its question `dev_environment` is answered with yes, the default. Answer no (`--data dev_environment=false`) in a project with a base template, then connect the site as its message after `apply` describes.
 
@@ -60,6 +60,7 @@ In a project with `template-webapp`, `just check` fails if `template-agents` or 
 |---|---|
 | [template-nix-flake](https://github.com/lrittel/template-nix-flake) | General-purpose Nix flake |
 | [template-python](https://github.com/lrittel/template-python) | Python project |
+| [template-rust](https://github.com/lrittel/template-rust) | Rust program or library |
 | [template-webapp](https://github.com/lrittel/template-webapp) | Web app with a FastAPI backend and a React frontend |
 | [template-zephyr](https://github.com/lrittel/template-zephyr) | Embedded project based on the Zephyr RTOS |
 | [template-template](https://github.com/lrittel/template-template) | Repository for a new copier template |

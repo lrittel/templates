@@ -26,6 +26,13 @@ answers_file = ".copier-answers.python.yml"
 question = "base"
 
 [[template]]
+name = "template-rust"
+description = "Rust program or library"
+url = "gh:lrittel/template-rust"
+answers_file = ".copier-answers.rust.yml"
+question = "base"
+
+[[template]]
 name = "template-webapp"
 description = "Web app with a FastAPI backend and a React frontend"
 url = "gh:lrittel/template-webapp"

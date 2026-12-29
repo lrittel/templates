@@ -33,7 +33,7 @@ def test_other_repositories_differ():
 def test_shipped_list_is_valid():
     templates = load_registry()
     questions = [template.question for template in templates]
-    assert questions == ["base", "base", "base", "base", "base", "agents", "docs"]
+    assert questions == ["base"] * 6 + ["agents", "docs"]
 
 
 def test_readme_lists_the_templates():
