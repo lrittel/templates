@@ -12,6 +12,10 @@ clone:
 run *ARGS:
     @python templates.py "$@"
 
+# Runs every check: style, types and tests. Needs the network.
+[group("checks")]
+check: lint typecheck test
+
 # Runs the tests. Offline: `just test -m "not network"`.
 [group("checks")]
 [positional-arguments]

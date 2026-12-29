@@ -74,6 +74,7 @@ In a project with `template-webapp`, `just check` fails if `template-agents` or 
 | Command | Purpose |
 |---|---|
 | `just run apply ../my-project` | Run the script from the working tree |
+| `just check` | Run all checks: `lint`, `typecheck` and `test` |
 | `just test` | Run all tests; `just test -m "not network"` skips the real templates |
 | `just lint`, `just format` | Check or fix the style |
 | `just typecheck` | Check the types with ty |
