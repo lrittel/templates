@@ -26,6 +26,7 @@ Applies several copier templates to one project, in a fixed order, and updates t
 - **Questions in `SHARED_QUESTIONS` are asked once,** by the first template in the list that has them. Their names must mean the same in every template, and their validators must be the same, because an answer that a later template rejects stops the run.
 - **Don't rename an `answers_file` in the list** without checking that the template doesn't rely on it.
 - **Copier exits with 0 when an update leaves conflicts.** `_conflicts()` has to run before every update commit.
+- **The `orchestrate` skill has a local extension:** the section "Template repositories" and the file it links. Keep both when an update of `template-agents` changes the skill.
 - **Never discard a user's changes:** require a clean tree, stop on errors, and leave the cleanup to the user.
 
 ## Sandbox
