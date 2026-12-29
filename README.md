@@ -24,6 +24,7 @@ The directory defaults to the current one. An existing project must be a Git rep
 - Run `apply` again later to add more templates. It leaves out what the project already has, and the questions about the base template and the documentation once they have a template.
 - `project_name`, `github_repo` and `description` are asked only once: later templates get the answer that an earlier one recorded.
 - `update` finds the project's templates through their `.copier-answers*.yml` files and asks only questions that are new.
+- In projects with agent workflows, the `update-template` skill updates all templates with this script, not only `template-agents`. Projects made without the script get this with their first `update`.
 - Every template gets its own commit. These commits skip the project's Git hooks.
 - Git needs an author identity. Without a global one, `apply` creates the repository and stops; set `user.name` and `user.email` in it and run `apply` again.
 

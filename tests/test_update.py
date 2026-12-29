@@ -1,5 +1,7 @@
 from conftest import commit_files, commits, git
 
+from composer.cli import UPDATE_COMMAND
+
 
 def edit(workspace, name, old, new):
     path = workspace.project / f"{name}.txt"
@@ -47,6 +49,25 @@ def test_shares_answers_to_new_questions_only(workspace):
     answers = workspace.answers("two")
     assert answers["project_name"] == "two"
     assert answers["github_repo"] == "me/one"
+
+
+def test_records_the_update_command_where_a_template_has_the_question(workspace):
+    workspace.apply("one", "two")
+    assert "update_command" not in workspace.answers("one")
+    # Like in template-agents: only asked, and so recorded, once it has a value.
+    questions = (
+        "update_command:\n  type: str\n  default: ''\n"
+        "  when: \"{{ update_command is defined and update_command != '' }}\"\n"
+    )
+    commit_files(
+        workspace.template("one"),
+        {"copier.yml": f"_subdirectory: template\n{questions}"},
+        "Add the hidden question",
+    )
+    # Projects from before the question get the command with their next update.
+    assert workspace.run("update") == 0
+    assert workspace.answers("one")["update_command"] == UPDATE_COMMAND
+    assert "update_command" not in workspace.answers("two")
 
 
 def test_stops_at_conflicts_and_resumes(workspace, capsys):

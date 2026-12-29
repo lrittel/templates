@@ -18,6 +18,11 @@ CONFLICT_MARKER = b"<<<<<<< before updating"
 # asks it; the others get the recorded answer.
 SHARED_QUESTIONS = ("project_name", "github_repo", "description")
 
+# Passed to every template. template-agents records it, and its update-template
+# skill then runs this command instead of `copier update`. Copier ignores it in
+# templates without this question.
+UPDATE_COMMAND = "nix run github:lrittel/templates -- update"
+
 
 class ComposerError(click.ClickException):
     """Stops the run with a message and an exit code."""
@@ -357,6 +362,8 @@ def _common_options(command: Callable) -> Callable:
 
 def _copier_args(defaults: bool, data: tuple[str, ...]) -> list[str]:
     args = ["--defaults"] if defaults else []
+    # First, so that the user's own --data wins.
+    args += ["--data", f"update_command={UPDATE_COMMAND}"]
     for item in data:
         args += ["--data", item]
     return args
